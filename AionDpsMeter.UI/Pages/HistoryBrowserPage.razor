@@ -88,6 +88,7 @@
                     var dealt = pf.Damage(me, null);
                     var taken = pf.Damage(null, me);
                     var seconds = Math.Max(1, pf.Duration.TotalSeconds);
+                    <div class="hb-pvp-caption">За весь бой — все соперники вместе (@pf.Opponents().Count)</div>
                     <div class="hb-pvp-stats">
                         <div><small>Нанёс</small><b class="hb-pvp-dealt">@Fmt(dealt)</b><em>@Fmt(dealt / seconds)/с</em></div>
                         <div><small>Получил</small><b class="hb-pvp-taken">@Fmt(taken)</b><em>@Fmt(taken / seconds)/с</em></div>

@@ -13,6 +13,7 @@
     var left = f.Skills(a, b);
     var leftMax = Math.Max(1, left.FirstOrDefault()?.Total ?? 1);
     <div class="pvb @(Compact ? "pvb--compact" : "")">
+        <div class="pvb-caption">@(b is { } cb ? $"Только между {f.Name(a)} и {f.Name(cb)}" : $"{f.Name(a)} против всех игроков")</div>
         <div class="pvb-duel">
             @Who(f, a, "pvb-side")
             <div class="pvb-mid">
