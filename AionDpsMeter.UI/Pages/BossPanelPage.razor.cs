@@ -152,13 +152,6 @@ namespace AionDpsMeter.UI.Pages
         private long? recapPlayer;
         private long? pvpPlayer;
 
-        /// <summary>The PvP breakdown for a clicked row: me against that player (or my main opponent when it is my row); a
-        /// player I did not fight against everyone.</summary>
-        private static (long Side, long? Opponent) PvpSides(AionDpsMeter.Timers.Modes.PvpFightRecord f, long clicked) =>
-            f.Me?.Id is { } me && (clicked == me || f.Damage(me, clicked) + f.Damage(clicked, me) > 0)
-                ? (me, clicked == me ? null : clicked)
-                : (clicked, null);
-
         /// <summary>The skull on a row opens (or closes) that player's last death recap.</summary>
         private void ToggleRecap(long playerId) => recapPlayer = recapPlayer == playerId ? null : playerId;
 
@@ -230,8 +223,11 @@ namespace AionDpsMeter.UI.Pages
                 _ => [],
             };
             if (rows.Count == 0) return [];
+            // only hitting me, I am in my fight too: my row with 0 (a click on it shows what hit me)
+            if (Mode == AionDpsMeter.Timers.Modes.MeterMode.Pvp && modes.CurrentPvp()?.Me is { } pvpMe && rows.All(r => r.PlayerId != pvpMe.Id))
+                rows = [.. rows, new AionDpsMeter.Timers.Modes.ModeRow(pvpMe.Id, 0, 0)];
             if (Mode == AionDpsMeter.Timers.Modes.MeterMode.Pvp)
-                rows = AionDpsMeter.Timers.Overlay.RowOrder.Limit(rows, r => entities.IsCurrentPlayer((int)r.PlayerId), Math.Clamp(Options.PvpMaxRows, 3, 40));
+                rows =AionDpsMeter.Timers.Overlay.RowOrder.Limit(rows, r => entities.IsCurrentPlayer((int)r.PlayerId), Math.Clamp(Options.PvpMaxRows, 3, 40));
             var known = ViewModel!.Players.GroupBy(p => p.PlayerId).ToDictionary(g => g.Key, g => g.First());
             double sum = rows.Sum(r => r.Total), max = rows.Max(r => r.Total);
             return rows.Select(r =>

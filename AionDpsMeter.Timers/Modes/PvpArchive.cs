@@ -46,6 +46,15 @@ public sealed record PvpFightRecord(DateTime Start, DateTime End, List<PvpPlayer
             .Select(p => (p.Id, Fought: Damage(me.Id, p.Id) + Damage(p.Id, me.Id)))
             .Where(x => x.Fought > 0).OrderByDescending(x => x.Fought).Select(x => x.Id).ToList();
 
+    /// <summary>The duel a click opens: me against the player clicked (my own row: against my main opponent); a player I did
+    /// not fight against everyone; an id the fight does not have (my id from the map before — it changes with every map) is me.</summary>
+    public (long Side, long? Opponent) DuelFor(long clicked)
+    {
+        if (Me is not { } me) return (clicked, null);
+        if (clicked == me.Id || Player(clicked) is null) return (me.Id, null);
+        return Damage(me.Id, clicked) + Damage(clicked, me.Id) > 0 ? (me.Id, clicked) : (clicked, null);
+    }
+
     private IEnumerable<PvpLine> Of(long? attacker, long? victim) =>
         Lines.Where(l => (attacker is null || l.Attacker == attacker) && (victim is null || l.Victim == victim));
 }

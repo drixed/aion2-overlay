@@ -200,7 +200,7 @@
         }
         @if (!noticeOpen && Mode == AionDpsMeter.Timers.Modes.MeterMode.Pvp && pvpPlayer is { } pvpId && modes.CurrentPvp() is { } pvpFight)
         {
-            var (pvpSide, pvpOpp) = PvpSides(pvpFight, pvpId);
+            var (pvpSide, pvpOpp) = pvpFight.DuelFor(pvpId);
             <PvpBreakdown Fight="pvpFight" Side="pvpSide" Opponent="pvpOpp" Compact="true" OnClose="() => pvpPlayer = null" />
         }
         @if (!noticeOpen && recapPlayer is { } recapId)

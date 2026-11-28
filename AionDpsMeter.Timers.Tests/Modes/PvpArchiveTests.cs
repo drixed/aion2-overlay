@@ -112,6 +112,23 @@ public class PvpArchiveTests
     }
 
     [Fact]
+    public void A_click_opens_my_duel_with_that_player_or_mine_with_my_main_opponent()
+    {
+        var f = Duel();
+        Assert.Equal((Me, (long?)Foe), f.DuelFor(Foe));                 // a player I fought: me against them
+        Assert.Equal((Me, (long?)null), f.DuelFor(Me));                 // my row: me against my main opponent
+        // 29.11: "Игрок 11336 против всех игроков, 0 vs 0" — my id from the map before is not in this fight: it is me
+        Assert.Equal((Me, (long?)null), f.DuelFor(11336));
+    }
+
+    [Fact]
+    public void A_player_I_did_not_fight_shows_against_everyone()
+    {
+        var f = PvpArchive.Build([Hit(Me, Foe, "Удар", 100, 0), Hit(Other, 4, "Стрела", 500, 1)], [], Who);
+        Assert.Equal((Other, (long?)null), f.DuelFor(Other));
+    }
+
+    [Fact]
     public void On_exit_the_fight_still_going_is_kept()
     {
         var log = new PvpLog(TimeSpan.FromSeconds(30));
