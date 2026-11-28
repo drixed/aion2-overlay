@@ -15,6 +15,10 @@
 <div class="hb">
     <div class="hb-head" @onmousedown="Window.Drag">
         <b>История боёв</b>
+        <span class="hb-kind" @onmousedown:stopPropagation="true">
+            <button type="button" class="@(pvp ? "" : "on")" @onclick="() => pvp = false">Бои</button>
+            <button type="button" class="@(pvp ? "on" : "")" @onclick="ShowPvp">⚔ PvP</button>
+        </span>
         @if (pvp)
         {
             <span class="hb-sub">@(pvpFight is { } hp ? $"PvP · {hp.Start:dd.MM HH:mm} · {Clock(hp.Duration)}" : "PvP-бои: метр хранит те, где был ты")</span>
@@ -36,10 +40,6 @@
     </div>
     <div class="hb-main">
         <aside class="hb-list">
-            <div class="hb-kind">
-                <button type="button" class="@(pvp ? "" : "on")" @onclick="() => pvp = false">Бои</button>
-                <button type="button" class="@(pvp ? "on" : "")" @onclick="ShowPvp">⚔ PvP</button>
-            </div>
             @if (pvp)
             {
                 var live = Modes.CurrentPvp();
