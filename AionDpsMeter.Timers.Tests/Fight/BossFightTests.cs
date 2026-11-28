@@ -7,6 +7,19 @@ public class BossFightTests
     private static readonly IReadOnlyDictionary<int, int> NoOverrides = new Dictionary<int, int>();
 
     [Fact]
+    public void A_camp_guard_gets_no_card_but_a_boss_named_guardian_and_ordinary_mobs_do()
+    {
+        // 29.11: "Western Camp Skyway Guardian" (not a boss) took the card above the PvP fight
+        Assert.False(BossFight.CardFor("Western Camp Skyway Guardian", isBoss: false, allTargets: true));
+        Assert.False(BossFight.CardFor("Elyos Guard", isBoss: false, allTargets: true));
+        Assert.True(BossFight.CardFor("Guardian Lord Nahma", isBoss: true, allTargets: true));
+        Assert.True(BossFight.CardFor("Guardian Lord Nahma", isBoss: true, allTargets: false));
+        Assert.True(BossFight.CardFor("Spiky Kerub", isBoss: false, allTargets: true));
+        Assert.False(BossFight.CardFor("Spiky Kerub", isBoss: false, allTargets: false));
+        Assert.True(BossFight.CardFor("Vanguard Scout", isBoss: false, allTargets: true));   // "guard" inside a word is no guard
+    }
+
+    [Fact]
     public void Time_to_kill_is_remaining_hp_over_party_dps()
     {
         var f = BossFight.Build("Pinopi", 650_000, 1_200_000, 10_000, TimeSpan.FromSeconds(57), null);

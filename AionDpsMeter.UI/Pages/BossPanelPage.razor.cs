@@ -492,7 +492,7 @@ namespace AionDpsMeter.UI.Pages
                 RecomputeLobby();
                 RememberMe();
                 if (target is not null || ViewModel?.HasActiveTarget == true) lastFightAt = DateTime.Now;
-                Fight = target is { HpTotal: > 0, HpCurrent: > 0 } && (fightIsBoss || options.Current.CardForAllTargets)
+                Fight = target is { HpTotal: > 0, HpCurrent: > 0 } && BossFight.CardFor(target.Name ?? "", fightIsBoss, options.Current.CardForAllTargets)
                     ? BossFight.Build(target.MobCode == 0 ? "Цель" : target.Name, target.HpCurrent, target.HpTotal, sessions.GetPartyDps(),
                         sessions.GetCombatDuration(),
                         BossFight.EnrageFor(target.MobCode, fightIsBoss, tracker.IsFieldBoss(target.MobCode), schedule.Current.Enrage))

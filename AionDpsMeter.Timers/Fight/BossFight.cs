@@ -20,6 +20,11 @@ public static class BossFight
     /// <summary>Most dungeon bosses go berserk after 5:00 of combat (metabot.gg boss pages).</summary>
     public static readonly TimeSpan DefaultEnrage = TimeSpan.FromMinutes(5);
 
+    /// <summary>Whether a target gets the card: a boss always; any other target when the user asked for cards for all
+    /// targets — but not a guard (a camp or town guard that is no boss took the card above a PvP fight).</summary>
+    public static bool CardFor(string name, bool isBoss, bool allTargets) =>
+        isBoss || (allTargets && !System.Text.RegularExpressions.Regex.IsMatch(name, @"\b(Guard|Guardian|Guards|Guardians)\b"));
+
     /// <summary>Upstream's party DPS is damage / fight duration: in the first seconds it is infinite or wildly high.</summary>
     public static readonly TimeSpan MinimumSample = TimeSpan.FromSeconds(3);
 
