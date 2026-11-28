@@ -15,20 +15,50 @@
 <div class="hb">
     <div class="hb-head" @onmousedown="Window.Drag">
         <b>История боёв</b>
-        @if (snap is { } h)
+        @if (pvp)
+        {
+            <span class="hb-sub">@(pvpFight is { } hp ? $"PvP · {hp.Start:dd.MM HH:mm} · {Clock(hp.Duration)}" : "PvP-бои: метр хранит те, где был ты")</span>
+        }
+        else if (snap is { } h)
         {
             <span class="hb-sub">@Title(h) · @h.SessionStart.ToString("dd.MM HH:mm") · @Clock(h.Duration) · @Fmt(h.PlayerStats.Sum(p => p.TotalDamage)) урона</span>
         }
-        <span class="hb-tabs" @onmousedown:stopPropagation="true">
-            @foreach (var (id, label) in Tabs)
-            {
-                <button type="button" class="@(tab == id ? "on" : "")" @onclick="() => tab = id">@label</button>
-            }
-        </span>
+        @if (!pvp)
+        {
+            <span class="hb-tabs" @onmousedown:stopPropagation="true">
+                @foreach (var (id, label) in Tabs)
+                {
+                    <button type="button" class="@(tab == id ? "on" : "")" @onclick="() => tab = id">@label</button>
+                }
+            </span>
+        }
         <button type="button" class="hb-close" @onmousedown:stopPropagation="true" @onclick="Window.Close">✕</button>
     </div>
     <div class="hb-main">
         <aside class="hb-list">
+            <div class="hb-kind">
+                <button type="button" class="@(pvp ? "" : "on")" @onclick="() => pvp = false">Бои</button>
+                <button type="button" class="@(pvp ? "on" : "")" @onclick="ShowPvp">⚔ PvP</button>
+            </div>
+            @if (pvp)
+            {
+                var live = Modes.CurrentPvp();
+                <button type="button" class="hb-item @(pvpAt is null ? "on" : "")" @onclick="() => SelectPvp(null)">
+                    <span class="hb-item-name">● Текущий PvP-бой</span>
+                    <span class="hb-item-meta">@(live?.Me is null ? "нет боя" : Modes.Pvp.MineActive(DateTime.Now) ? "идёт сейчас" : "последний, ещё не в истории")</span>
+                </button>
+                @foreach (var pf in Modes.PvpFights())
+                {
+                    var me = pf.Me?.Id ?? 0;
+                    var foes = pf.Opponents();
+                    <button type="button" class="hb-item @(pvpAt == pf.Start ? "on" : "")" @onclick="() => SelectPvp(pf.Start)">
+                        <span class="hb-item-name">⚔ @(foes.Count == 0 ? "PvP-бой" : string.Join(", ", foes.Take(2).Select(pf.Name)) + (foes.Count > 2 ? $" +{foes.Count - 2}" : ""))</span>
+                        <span class="hb-item-meta">@pf.Start.ToString("dd.MM HH:mm") · @Clock(pf.Duration) · <span class="hb-pvp-dealt">+@Fmt(pf.Damage(me, null))</span> / <span class="hb-pvp-taken">−@Fmt(pf.Damage(null, me))</span>@(pf.KillsBy(me) > 0 ? $" · ☠{pf.KillsBy(me)}" : "")@(pf.DeathsOf(me) > 0 ? $" · 💀{pf.DeathsOf(me)}" : "")</span>
+                    </button>
+                }
+            }
+            else
+            {
             <input class="hb-search" placeholder="Поиск по боссу…" value="@query" @oninput="OnSearch" />
             <button type="button" class="hb-item @(selected is null ? "on" : "")" @onclick="() => Select(null)">
                 <span class="hb-item-name">● Текущий бой</span>
@@ -41,9 +71,47 @@
                     <span class="hb-item-meta">@item.SessionStart.ToString("dd.MM HH:mm") · @Clock(item.Duration) · @Fmt(item.TotalDamage) · @item.PlayerCount игр.</span>
                 </button>
             }
+            }
         </aside>
         <section class="hb-body">
-            @if (snap is not { } s || s.PlayerStats.Count == 0)
+            @if (pvp)
+            {
+                if (pvpFight is not { } pf || pf.Lines.Count == 0)
+                {
+                    <p class="hb-empty">PvP-боёв пока нет. Бой попадёт сюда, когда закончится (через время простоя без ударов) — только те, где бил ты или били тебя.</p>
+                }
+                else
+                {
+                    var me = pf.Me?.Id ?? pf.Lines.GroupBy(l => l.Attacker).OrderByDescending(g => g.Sum(l => l.Total)).First().Key;
+                    var dealt = pf.Damage(me, null);
+                    var taken = pf.Damage(null, me);
+                    var seconds = Math.Max(1, pf.Duration.TotalSeconds);
+                    <div class="hb-pvp-stats">
+                        <div><small>Нанёс</small><b class="hb-pvp-dealt">@Fmt(dealt)</b><em>@Fmt(dealt / seconds)/с</em></div>
+                        <div><small>Получил</small><b class="hb-pvp-taken">@Fmt(taken)</b><em>@Fmt(taken / seconds)/с</em></div>
+                        <div><small>Убийств</small><b class="hb-pvp-dealt">@pf.KillsBy(me)</b></div>
+                        <div><small>Смертей</small><b class="hb-pvp-taken">@pf.DeathsOf(me)</b></div>
+                        <div><small>Длительность</small><b>@Clock(pf.Duration)</b><em>@pf.Start.ToString("dd.MM HH:mm:ss")</em></div>
+                        <div><small>Соперников</small><b>@pf.Opponents().Count</b></div>
+                    </div>
+                    <PvpBreakdown Fight="pf" Side="me" />
+                    @if (pf.Kills.Count > 0)
+                    {
+                        <div class="hb-sub2">Убийства</div>
+                        <div class="hb-table">
+                            @foreach (var k in pf.Kills.OrderBy(k => k.At))
+                            {
+                                <div class="hb-row @(k.KillerId == me ? "hb-pvp-kill" : k.VictimId == me ? "hb-pvp-death" : "")">
+                                    <span class="hb-pvp-t">+@((k.At - pf.Start).TotalSeconds.ToString("0", CultureInfo.InvariantCulture)) с</span>
+                                    <span class="hb-icon" style="background-image:url('/images/classes/@(pf.Player(k.KillerId)?.ClassId ?? 0).png')"></span>
+                                    <span class="hb-row-name"><b>@pf.Name(k.KillerId)</b> → @pf.Name(k.VictimId) <small>@k.Skill</small></span>
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            }
+            else if (snap is not { } s || s.PlayerStats.Count == 0)
             {
                 <p class="hb-empty">Выбери бой слева. Текущий бой появится после первого удара.</p>
             }
@@ -215,8 +283,27 @@
         Window.Requested += OnRequested;
         tick = new System.Threading.Timer(_ => InvokeAsync(() =>
         {
-            if (selected is null) { RefreshCurrent(); StateHasChanged(); }
+            if (pvp) { if (pvpAt is null) pvpFight = Modes.CurrentPvp(); StateHasChanged(); }
+            else if (selected is null) { RefreshCurrent(); StateHasChanged(); }
         }), null, 1000, 1000);
+    }
+
+    // the PvP tab: null is the fight going on (or the last one, until it is kept)
+    private bool pvp;
+    private DateTime? pvpAt;
+    private AionDpsMeter.Timers.Modes.PvpFightRecord? pvpFight;
+
+    private void ShowPvp()
+    {
+        pvp = true;
+        // the fight going on, else the newest kept one
+        SelectPvp(Modes.CurrentPvp()?.Me is not null ? null : Modes.PvpFights().FirstOrDefault()?.Start);
+    }
+
+    private void SelectPvp(DateTime? start)
+    {
+        pvpAt = start;
+        pvpFight = start is { } at ? Modes.PvpFights().FirstOrDefault(f => f.Start == at) : Modes.CurrentPvp();
     }
 
     private void OnRequested() => InvokeAsync(() => { LoadList(); Select(Window.RequestedSession, Window.RequestedPlayer); tab = "damage"; StateHasChanged(); });

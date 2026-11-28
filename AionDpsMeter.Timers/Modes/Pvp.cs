@@ -7,6 +7,9 @@ public sealed record PvpHit(long AttackerId, long VictimId, int SkillId, string 
 /// <summary>A player killed by another: the last PvP hit on them within 5 s of the death.</summary>
 public sealed record PvpKill(long KillerId, long VictimId, string Skill, string? Icon, DateTime At);
 
+/// <summary>The hits and kills of one PvP fight.</summary>
+public sealed record PvpFightHits(IReadOnlyList<PvpHit> Hits, IReadOnlyList<PvpKill> Kills);
+
 public sealed record PvpSkillRow(string Skill, long Total, int Hits, int Crits, string? Icon = null);
 
 public sealed record PvpReceivedRow(long AttackerId, string Skill, long Total, int Hits, string? Icon = null);
@@ -45,6 +48,7 @@ public sealed class PvpLog(TimeSpan idle)
         {
             if (fight.Count > 0 && hit.At - fight[^1].At > idle)
             {
+                KeepForHistory();
                 fight.Clear();
                 kills.Clear();
             }
@@ -58,10 +62,44 @@ public sealed class PvpLog(TimeSpan idle)
     {
         lock (gate)
         {
+            KeepForHistory();
             fight.Clear();
             kills.Clear();
             lastMine = DateTime.MinValue;
         }
+    }
+
+    // the history keeps only fights the user was in, each once
+    private readonly List<PvpFightHits> finished = [];
+    private bool handedOut;
+
+    private void KeepForHistory()
+    {
+        if (!handedOut && fight.Any(h => h.Mine)) finished.Add(new PvpFightHits([.. fight], [.. kills]));
+        handedOut = false;
+    }
+
+    /// <summary>The user's fights that ended since the last call (after the idle time, a new fight or a reset), each once;
+    /// with <paramref name="all"/> also the one still going (the meter is closing).</summary>
+    public IReadOnlyList<PvpFightHits> TakeFinished(DateTime now, bool all = false)
+    {
+        lock (gate)
+        {
+            var done = finished.ToList();
+            finished.Clear();
+            if (fight.Count > 0 && !handedOut && fight.Any(h => h.Mine) && (all || now - fight[^1].At > idle))
+            {
+                done.Add(new PvpFightHits([.. fight], [.. kills]));
+                handedOut = true;
+            }
+            return done;
+        }
+    }
+
+    /// <summary>The fight shown now, for its breakdown; null when there is none.</summary>
+    public PvpFightHits? Snapshot()
+    {
+        lock (gate) return fight.Count == 0 ? null : new PvpFightHits([.. fight], [.. kills]);
     }
 
     /// <summary>A player died: a PvP kill when another player hit them within 5 s before.</summary>

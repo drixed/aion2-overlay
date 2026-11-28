@@ -1,0 +1,56 @@
+/* aion2-overlay fork: new file (see FORK_CHANGES.md). PvP breakdown: teal is what the left player dealt, red what they took. */
+.pvb { --pvb-dealt: #5fd4c4; --pvb-taken: #ff6b81; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px;
+    background: linear-gradient(180deg, rgba(120, 160, 255, .09), rgba(255, 255, 255, .03)); border: 1px solid rgba(120, 160, 255, .28); color: #e6edf3; }
+.pvb--compact { margin: 0 8px 6px; padding: 8px 10px; gap: 6px; font-size: 11px; }
+
+.pvb-duel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.pvb-side { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pvb-side b { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.pvb-side.is-me b { color: var(--pvb-dealt); }
+.pvb-side--r { flex-direction: row-reverse; text-align: right; }
+.pvb-all b { color: #9aa4b2; font-weight: 600; }
+.pvb--compact .pvb-side b { font-size: 12px; }
+.pvb-close { position: absolute; top: -4px; right: -4px; background: none; border: 0; color: #8b95a5; cursor: pointer; font-size: 11px; padding: 0 2px; }
+.pvb-close:hover { color: #ff8f8f; }
+
+.pvb-mid { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 130px; }
+.pvb-nums { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+.pvb-nums .pvb-dealt, .pvb-nums .pvb-taken { font-size: 15px; font-weight: 800; }
+.pvb--compact .pvb-nums .pvb-dealt, .pvb--compact .pvb-nums .pvb-taken { font-size: 13px; }
+.pvb-vs { color: #8b95a5; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+.pvb-dealt { color: var(--pvb-dealt); }
+.pvb-taken { color: var(--pvb-taken); }
+.pvb-tug { display: flex; width: 100%; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .08); }
+.pvb-tug i { display: block; height: 100%; transition: width .25s; }
+.pvb-tug-l { background: linear-gradient(90deg, rgba(95, 212, 196, .55), var(--pvb-dealt)); }
+.pvb-tug-r { margin-left: auto; background: linear-gradient(90deg, var(--pvb-taken), rgba(255, 107, 129, .55)); }
+.pvb-kd { display: flex; gap: 10px; color: #9aa4b2; font-size: 11px; font-variant-numeric: tabular-nums; }
+
+.pvb-ico { display: inline-block; width: 16px; height: 16px; flex: 0 0 16px; background-size: contain; background-repeat: no-repeat; background-position: center; }
+.pvb-ico--big { width: 22px; height: 22px; flex-basis: 22px; }
+
+.pvb-opps { display: flex; flex-wrap: wrap; gap: 4px; }
+.pvb-opps button { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .14);
+    background: none; color: #c9d1d9; font: inherit; font-size: 11px; cursor: pointer; }
+.pvb-opps button:hover { background: rgba(255, 255, 255, .05); }
+.pvb-opps button.on { background: rgba(120, 160, 255, .22); border-color: rgba(120, 160, 255, .6); color: #fff; }
+
+.pvb-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pvb-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pvb-col-head { display: flex; justify-content: space-between; gap: 6px; padding-bottom: 3px; margin-bottom: 1px; border-bottom: 1px solid rgba(255, 255, 255, .08);
+    font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pvb-col-head b { font-variant-numeric: tabular-nums; }
+.pvb-empty { color: #8b95a5; font-size: 11px; padding: 2px 0; }
+.pvb-row { position: relative; display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 5px; border-radius: 5px; overflow: hidden; font-size: 12px; }
+.pvb--compact .pvb-row { height: 20px; font-size: 11px; }
+.pvb-row > * { position: relative; }
+.pvb-fill { position: absolute !important; left: 0; top: 0; bottom: 0; opacity: .22; border-radius: 5px; }
+.pvb-fill--dealt { background: var(--pvb-dealt); }
+.pvb-fill--taken { background: var(--pvb-taken); }
+.pvb-skill-ico { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, .06); }
+.pvb-skill-ico img { width: 18px; height: 18px; display: block; }
+.pvb-skill { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pvb-skill em { font-style: normal; color: #ffb3b3; }
+.pvb-row small { color: #9aa4b2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pvb--compact .pvb-row small { display: none; }
+.pvb-row b { font-variant-numeric: tabular-nums; }

@@ -49,6 +49,40 @@ public sealed class MeterModesService : IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
+    // pvp-history.json: the user's PvP fights for the history window's PvP tab, kept over restarts
+    private static string PvpPath => Path.Combine(AppContext.BaseDirectory, "pvp-history.json");
+    private List<PvpFightRecord> pvpArchive = [];
+
+    /// <summary>The kept PvP fights, newest first.</summary>
+    public IReadOnlyList<PvpFightRecord> PvpFights()
+    {
+        lock (archiveGate) return pvpArchive.ToList();
+    }
+
+    /// <summary>The PvP fight shown now, with the players named.</summary>
+    public PvpFightRecord? CurrentPvp() => Pvp.Snapshot() is { } f ? PvpArchive.Build(f.Hits, f.Kills, PvpWho) : null;
+
+    private PvpPlayer PvpWho(long id)
+    {
+        var p = entities.GetPlayerEntity((int)id);
+        return new PvpPlayer(id, p?.Name is { Length: > 0 } n ? n : $"Игрок {id}", (int)(p?.CharacterClass?.Id ?? 0), p?.IsUser == true);
+    }
+
+    private void SavePvp(bool all = false)
+    {
+        try
+        {
+            var done = Pvp.TakeFinished(DateTime.Now, all).Select(f => PvpArchive.Build(f.Hits, f.Kills, PvpWho)).ToList();
+            if (done.Count == 0) return;
+            lock (archiveGate)
+            {
+                pvpArchive = PvpArchive.Merge(pvpArchive, done);
+                File.WriteAllText(PvpPath, PvpArchive.Serialize(pvpArchive));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
     private readonly AionDpsMeter.Services.Services.Entity.EntityTracker entities;
 
     public MeterModesService(TimersOptionsStore options, AionDpsMeter.Services.Services.Entity.EntityTracker entities)
@@ -68,7 +102,9 @@ public sealed class MeterModesService : IDisposable
         entities.SummonRegistered += OnSummonRegistered;
         try { if (File.Exists(ArchivePath)) archive = FightArchive.Parse(File.ReadAllText(ArchivePath)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        archiveTimer = new Timer(_ => SaveFights(), null, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(20));
+        try { if (File.Exists(PvpPath)) pvpArchive = PvpArchive.Parse(File.ReadAllText(PvpPath)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        archiveTimer = new Timer(_ => { SaveFights(); SavePvp(); }, null, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(20));
     }
 
     private void OnSummonRegistered(int summonId, int ownerId)
@@ -106,6 +142,7 @@ public sealed class MeterModesService : IDisposable
         if (options.Current.FightIdleSeconds != pvpIdle)
         {
             pvpIdle = options.Current.FightIdleSeconds;
+            SavePvp(all: true); // the fight in the old log goes to the history first
             Pvp = new PvpLog(TimeSpan.FromSeconds(pvpIdle));
             Fight = new FightLog(TimeSpan.FromSeconds(pvpIdle));
         }
@@ -150,5 +187,6 @@ public sealed class MeterModesService : IDisposable
         entities.SummonRegistered -= OnSummonRegistered;
         archiveTimer?.Dispose();
         SaveFights();
+        SavePvp(all: true);
     }
 }

@@ -151,7 +151,13 @@ namespace AionDpsMeter.UI.Pages
                 ? $"{schedule.Current.PetName(n.Pet) ?? n.Name}: уровень {n.Level}!" : null;
         private long? recapPlayer;
         private long? pvpPlayer;
-        private bool pvpReceived;
+
+        /// <summary>The PvP breakdown for a clicked row: me against that player (or my main opponent when it is my row); a
+        /// player I did not fight against everyone.</summary>
+        private static (long Side, long? Opponent) PvpSides(AionDpsMeter.Timers.Modes.PvpFightRecord f, long clicked) =>
+            f.Me?.Id is { } me && (clicked == me || f.Damage(me, clicked) + f.Damage(clicked, me) > 0)
+                ? (me, clicked == me ? null : clicked)
+                : (clicked, null);
 
         /// <summary>The skull on a row opens (or closes) that player's last death recap.</summary>
         private void ToggleRecap(long playerId) => recapPlayer = recapPlayer == playerId ? null : playerId;
@@ -275,7 +281,9 @@ namespace AionDpsMeter.UI.Pages
                         : "⛏ Нажми «Старт»: урон по всем целям копится до «Стоп»";
                 case AionDpsMeter.Timers.Modes.MeterMode.Pvp:
                     var p = modes.Pvp.View(at);
+                    // my fight has its card; a fight between others keeps the line
                     return !p.HasFight ? "⚔ Ударь игрока или получи удар — бой начнётся сам"
+                        : modes.CurrentPvp()?.Me is not null ? null
                         : p.Active ? $"⚔ PvP-бой {FeedText.Span(p.Elapsed)} · клик по нику — скиллы"
                         : $"⚔ Последний PvP-бой: {FeedText.Span(p.Elapsed)} · клик по нику — скиллы";
                 default:

@@ -1,0 +1,156 @@
+@* aion2-overlay fork: new file (see FORK_CHANGES.md). A PvP fight's breakdown — the overlay and the history window show the
+   same: a duel of one player against an opponent (what each hit the other with) or against everyone. *@
+@using System.Globalization
+@using AionDpsMeter.Timers.Modes
+
+@if (Fight is { } f)
+{
+    var a = Side;
+    var b = opponent;
+    var dealt = f.Damage(a, b);
+    var taken = f.Damage(b, a);
+    var both = Math.Max(1, dealt + taken);
+    var left = f.Skills(a, b);
+    var leftMax = Math.Max(1, left.FirstOrDefault()?.Total ?? 1);
+    <div class="pvb @(Compact ? "pvb--compact" : "")">
+        <div class="pvb-duel">
+            @Who(f, a, "pvb-side")
+            <div class="pvb-mid">
+                <div class="pvb-nums">
+                    <span class="pvb-dealt" title="Нанёс">@Fmt(dealt)</span>
+                    <span class="pvb-vs">vs</span>
+                    <span class="pvb-taken" title="Получил">@Fmt(taken)</span>
+                </div>
+                <div class="pvb-tug"><i class="pvb-tug-l" style="width:@Pct(dealt, both)"></i><i class="pvb-tug-r" style="width:@Pct(taken, both)"></i></div>
+                <div class="pvb-kd">
+                    <span title="Убийств">☠ @(b is { } kb ? f.Kills.Count(k => k.KillerId == a && k.VictimId == kb) : f.KillsBy(a))</span>
+                    <span title="Смертей">💀 @(b is { } db ? f.Kills.Count(k => k.KillerId == db && k.VictimId == a) : f.DeathsOf(a))</span>
+                </div>
+            </div>
+            @if (b is { } bid)
+            {
+                @Who(f, bid, "pvb-side pvb-side--r")
+            }
+            else
+            {
+                <div class="pvb-side pvb-side--r pvb-all"><b>Все игроки</b></div>
+            }
+            @if (OnClose.HasDelegate)
+            {
+                <button type="button" class="pvb-close" title="Закрыть" @onclick="OnClose">✕</button>
+            }
+        </div>
+        @if (Opponents.Count > 1 || (Opponents.Count == 1 && b is null))
+        {
+            <div class="pvb-opps">
+                @foreach (var o in Opponents)
+                {
+                    <button type="button" class="@(o == b ? "on" : "")" @onclick="() => opponent = o"
+                            title="@($"{f.Name(a)} → {f.Name(o)}: {Fmt(f.Damage(a, o))} · {f.Name(o)} → {f.Name(a)}: {Fmt(f.Damage(o, a))}")">
+                        <span class="pvb-ico" style="background-image:url('/images/classes/@(f.Player(o)?.ClassId ?? 0).png')"></span>@f.Name(o)
+                    </button>
+                }
+                <button type="button" class="@(b is null ? "on" : "")" @onclick="() => opponent = null">Все</button>
+            </div>
+        }
+        <div class="pvb-cols">
+            <div class="pvb-col">
+                <div class="pvb-col-head pvb-dealt">@f.Name(a) → @(b is { } h1 ? f.Name(h1) : "игроки") <b>@Fmt(dealt)</b></div>
+                @if (left.Count == 0) { <div class="pvb-empty">Не бил</div> }
+                @foreach (var s in left)
+                {
+                    <div class="pvb-row" title="@($"{s.Skill}: {s.Hits} попаданий{(s.Crits > 0 ? $", {s.Crits} крит." : "")}, {Fmt(s.Total)}")">
+                        <i class="pvb-fill pvb-fill--dealt" style="width:@Pct(s.Total, leftMax)"></i>
+                        <span class="pvb-skill-ico">@if (s.Icon is { } li) { <img src="@li" alt="" /> }</span>
+                        <span class="pvb-skill">@s.Skill</span>
+                        <small>@s.Hits×@(s.Crits > 0 ? $" ✦{s.Crits}" : "")</small>
+                        <b>@Fmt(s.Total)</b>
+                    </div>
+                }
+            </div>
+            <div class="pvb-col">
+                @if (b is { } bb)
+                {
+                    var right = f.Skills(bb, a);
+                    var rightMax = Math.Max(1, right.FirstOrDefault()?.Total ?? 1);
+                    <div class="pvb-col-head pvb-taken">@f.Name(bb) → @f.Name(a) <b>@Fmt(taken)</b></div>
+                    @if (right.Count == 0) { <div class="pvb-empty">Не бил</div> }
+                    @foreach (var s in right)
+                    {
+                        <div class="pvb-row" title="@($"{s.Skill}: {s.Hits} попаданий{(s.Crits > 0 ? $", {s.Crits} крит." : "")}, {Fmt(s.Total)}")">
+                            <i class="pvb-fill pvb-fill--taken" style="width:@Pct(s.Total, rightMax)"></i>
+                            <span class="pvb-skill-ico">@if (s.Icon is { } ri) { <img src="@ri" alt="" /> }</span>
+                            <span class="pvb-skill">@s.Skill</span>
+                            <small>@s.Hits×@(s.Crits > 0 ? $" ✦{s.Crits}" : "")</small>
+                            <b>@Fmt(s.Total)</b>
+                        </div>
+                    }
+                }
+                else
+                {
+                    var from = f.From(a);
+                    var fromMax = Math.Max(1, from.FirstOrDefault()?.Total ?? 1);
+                    <div class="pvb-col-head pvb-taken">игроки → @f.Name(a) <b>@Fmt(taken)</b></div>
+                    @if (from.Count == 0) { <div class="pvb-empty">Никто не бил</div> }
+                    @foreach (var s in from)
+                    {
+                        <div class="pvb-row" title="@($"{f.Name(s.AttackerId)} · {s.Skill}: {s.Hits} попаданий, {Fmt(s.Total)}")">
+                            <i class="pvb-fill pvb-fill--taken" style="width:@Pct(s.Total, fromMax)"></i>
+                            <span class="pvb-skill-ico">@if (s.Icon is { } fi) { <img src="@fi" alt="" /> }</span>
+                            <span class="pvb-skill"><em>@f.Name(s.AttackerId)</em> @s.Skill</span>
+                            <small>@s.Hits×</small>
+                            <b>@Fmt(s.Total)</b>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>The fight shown.</summary>
+    [Parameter] public PvpFightRecord? Fight { get; set; }
+
+    /// <summary>The player on the left: me, or the player clicked in a fight I was not in.</summary>
+    [Parameter] public long Side { get; set; }
+
+    /// <summary>The opponent to start with; null picks the one the left player fought most.</summary>
+    [Parameter] public long? Opponent { get; set; }
+
+    /// <summary>The overlay's narrow look.</summary>
+    [Parameter] public bool Compact { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private long? opponent;
+    private (DateTime, long, long?)? shownFor;
+
+    /// <summary>The players the left player hit or was hit by, the most fought first.</summary>
+    private List<long> Opponents => Fight is not { } f ? [] :
+        f.Players.Where(p => p.Id != Side)
+            .Select(p => (p.Id, Fought: f.Damage(Side, p.Id) + f.Damage(p.Id, Side)))
+            .Where(x => x.Fought > 0).OrderByDescending(x => x.Fought).Select(x => x.Id).ToList();
+
+    protected override void OnParametersSet()
+    {
+        // a new fight, another player or another opponent asked for: start over; otherwise the pick stays while it updates
+        var key = (Fight?.Start ?? DateTime.MinValue, Side, Opponent);
+        if (shownFor == key) return;
+        shownFor = key;
+        opponent = Opponent ?? (Opponents is { Count: > 0 } fought ? fought[0] : null);
+    }
+
+    private static RenderFragment Who(PvpFightRecord f, long id, string css) => __builder =>
+    {
+        var p = f.Player(id);
+        <div class="@css @(p?.IsUser == true ? "is-me" : "")">
+            <span class="pvb-ico pvb-ico--big" style="background-image:url('/images/classes/@(p?.ClassId ?? 0).png')"></span>
+            <b title="@f.Name(id)">@f.Name(id)</b>
+        </div>
+    };
+
+    private static string Fmt(long v) => AionDpsMeter.UI.Utils.DamageFormatter.Format(v);
+
+    private static string Pct(double part, double max) => (part * 100.0 / Math.Max(1, max)).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+}

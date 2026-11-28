@@ -153,6 +153,36 @@
                 }
             </div>
         }
+        @if (!noticeOpen && Mode == AionDpsMeter.Timers.Modes.MeterMode.Pvp && modes.CurrentPvp() is { Me: { } pvpMe } pvpNow)
+        {
+            @* my PvP fight as a card like the boss's: who I fight, how long, what I dealt against what I took *@
+            var opps = pvpNow.Opponents();
+            var pvpDealt = pvpNow.Damage(pvpMe.Id, null);
+            var pvpTaken = pvpNow.Damage(null, pvpMe.Id);
+            var pvpBoth = Math.Max(1, pvpDealt + pvpTaken);
+            var pvpView = modes.Pvp.View(DateTime.Now);
+            <div class="bp-card bp-pvp-card @(pvpPlayer is not null ? "is-open" : "")" title="Нажмите — разбор боя: чем бил ты и чем били тебя"
+                 @onclick="() => pvpPlayer = pvpPlayer is null ? pvpMe.Id : null">
+                <div class="bp-card-top">
+                    <span class="bp-skull">⚔</span>
+                    @if (opps.Count > 0 && pvpNow.Player(opps[0]) is { } mainOpp)
+                    {
+                        <span class="bp-pvp-opp-ico" style="background-image:url('/images/classes/@(mainOpp.ClassId).png')"></span>
+                    }
+                    <span class="bp-name">@(opps.Count == 0 ? "PvP-бой" : pvpNow.Name(opps[0]) + (opps.Count > 1 ? $" +{opps.Count - 1}" : ""))</span>
+                    <span class="bp-hp">@(pvpView.Active ? "бой" : "последний") · <b>@FeedText.Span(pvpView.Elapsed)</b></span>
+                </div>
+                <div class="bp-pvp-tug">
+                    <i class="l" style="width:@((pvpDealt * 100.0 / pvpBoth).ToString("0.#", CultureInfo.InvariantCulture))%"></i>
+                    <i class="r" style="width:@((pvpTaken * 100.0 / pvpBoth).ToString("0.#", CultureInfo.InvariantCulture))%"></i>
+                </div>
+                <div class="bp-card-bottom">
+                    <span>Нанёс <b class="bp-pvp-dealt">@AionDpsMeter.UI.Utils.DamageFormatter.Format(pvpDealt)</b></span>
+                    <span>Получил <b class="bp-rage">@AionDpsMeter.UI.Utils.DamageFormatter.Format(pvpTaken)</b></span>
+                    <span>☠ <b class="bp-win">@pvpNow.KillsBy(pvpMe.Id)</b> · 💀 <b class="bp-rage">@pvpNow.DeathsOf(pvpMe.Id)</b></span>
+                </div>
+            </div>
+        }
         @if (!noticeOpen && Mode == AionDpsMeter.Timers.Modes.MeterMode.Pvp && MyPvpKills() is { Count: > 0 } myKills)
         {
             <div class="bp-pvp-kills">
@@ -168,54 +198,10 @@
                 }
             </div>
         }
-        @if (!noticeOpen && Mode == AionDpsMeter.Timers.Modes.MeterMode.Pvp && pvpPlayer is { } pvpId)
+        @if (!noticeOpen && Mode == AionDpsMeter.Timers.Modes.MeterMode.Pvp && pvpPlayer is { } pvpId && modes.CurrentPvp() is { } pvpFight)
         {
-            <div class="bp-recap bp-pvp">
-                <div class="bp-recap-head">
-                    <b>⚔ @RecapName(pvpId)</b>
-                    <span class="bp-pvp-tabs">
-                        <button type="button" class="@(pvpReceived ? "" : "is-on")" @onclick="() => pvpReceived = false">Нанёс</button>
-                        <button type="button" class="@(pvpReceived ? "is-on" : "")" @onclick="() => pvpReceived = true">Получил</button>
-                    </span>
-                    <button type="button" class="bp-link" @onclick="() => pvpPlayer = null">✕</button>
-                </div>
-                @if (!pvpReceived)
-                {
-                    var dealt = modes.Pvp.Dealt(pvpId);
-                    @if (dealt.Count == 0)
-                    {
-                        <div class="bp-recap-empty">Этот игрок в бою никого из игроков не бил</div>
-                    }
-                    @foreach (var s in dealt)
-                    {
-                        <div class="bp-recap-row">
-                            <span class="bp-pvp-icon">@if (s.Icon is { } dealtIcon) { <img src="@dealtIcon" alt="" /> }</span>
-                            <span class="bp-recap-sk bp-pvp-skill">@s.Skill</span>
-                            <span class="bp-recap-t">@s.Hits×</span>
-                            <span class="bp-pvp-crit">@(s.Crits > 0 ? $"✦{s.Crits}" : "")</span>
-                            <span class="bp-recap-dmg">@AionDpsMeter.UI.Utils.DamageFormatter.Format(s.Total)</span>
-                        </div>
-                    }
-                }
-                else
-                {
-                    var taken = modes.Pvp.Received(pvpId);
-                    @if (taken.Count == 0)
-                    {
-                        <div class="bp-recap-empty">Этого игрока в бою никто из игроков не бил</div>
-                    }
-                    @foreach (var s in taken)
-                    {
-                        <div class="bp-recap-row">
-                            <span class="bp-recap-src">@RecapName(s.AttackerId)</span>
-                            <span class="bp-pvp-icon">@if (s.Icon is { } takenIcon) { <img src="@takenIcon" alt="" /> }</span>
-                            <span class="bp-recap-sk">@s.Skill</span>
-                            <span class="bp-recap-t">@s.Hits×</span>
-                            <span class="bp-recap-dmg">@AionDpsMeter.UI.Utils.DamageFormatter.Format(s.Total)</span>
-                        </div>
-                    }
-                }
-            </div>
+            var (pvpSide, pvpOpp) = PvpSides(pvpFight, pvpId);
+            <PvpBreakdown Fight="pvpFight" Side="pvpSide" Opponent="pvpOpp" Compact="true" OnClose="() => pvpPlayer = null" />
         }
         @if (!noticeOpen && recapPlayer is { } recapId)
         {

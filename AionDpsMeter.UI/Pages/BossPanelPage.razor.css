@@ -164,6 +164,15 @@
 .bp-pvp .bp-recap-row { align-items: center; }
 .bp-pvp-icon { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.06); }
 .bp-pvp-icon img { width: 18px; height: 18px; display: block; }
+.bp-pvp-card { cursor: pointer; background: linear-gradient(180deg, rgba(120, 160, 255, .12), rgba(255, 255, 255, .04)); border: 1px solid rgba(120, 160, 255, .28); }
+.bp-pvp-card:hover, .bp-pvp-card.is-open { border-color: rgba(120, 160, 255, .6); }
+.bp-pvp-card .bp-skull { color: #b8cbff; }
+.bp-pvp-opp-ico { width: 18px; height: 18px; flex: 0 0 18px; background-size: contain; background-repeat: no-repeat; background-position: center; }
+.bp-pvp-tug { display: flex; height: 6px; margin: 6px 0; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .1); }
+.bp-pvp-tug i { display: block; height: 100%; transition: width .25s; }
+.bp-pvp-tug .l { background: linear-gradient(90deg, rgba(95, 212, 196, .55), #5fd4c4); }
+.bp-pvp-tug .r { margin-left: auto; background: linear-gradient(90deg, #ff6b81, rgba(255, 107, 129, .55)); }
+.bp-pvp-dealt { color: #5fd4c4; }
 .bp-pvp-kills { margin: 0 8px 6px; display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
 .bp-pvp-kill { display: flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px; white-space: nowrap; overflow: hidden; }
 .bp-pvp-kill.is-mine { background: rgba(126, 231, 135, .1); color: #b7f5bd; }
