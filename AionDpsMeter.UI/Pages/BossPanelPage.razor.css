@@ -177,8 +177,7 @@
 .bp-pvp-feed-row { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; padding: 1px 6px; border-radius: 5px; }
 .bp-pvp-feed-row.is-kill { background: rgba(126, 231, 135, .1); }
 .bp-pvp-feed-row.is-death { background: rgba(255, 90, 90, .12); }
-.bp-pvp-feed-mark { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; flex: 0 0 18px; border-radius: 50%; }
-.bp-pvp-feed-mark ::deep svg { width: 13px; height: 13px; display: block; }
+.bp-pvp-feed-mark { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; flex: 0 0 18px; border-radius: 50%; font-size: 11px; line-height: 1; }
 .bp-pvp-feed-row.is-kill .bp-pvp-feed-mark, .bp-pvp-feed-mark.is-kill { color: #7ee787; background: rgba(126, 231, 135, .2); }
 .bp-pvp-feed-row.is-death .bp-pvp-feed-mark, .bp-pvp-feed-mark.is-death { color: #ff6b81; background: rgba(255, 107, 129, .22); }
 .bp-pvp-feed-row.is-death b { color: #ff8f8f; }
