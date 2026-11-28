@@ -112,7 +112,12 @@
                                         <i>добил</i>
                                         <span class="hb-icon" style="background-image:url('/images/classes/@(pf.Player(k.VictimId)?.ClassId ?? 0).png')"></span>
                                         <b class="@(k.VictimId == me ? "hb-pvp-taken" : "")">@pf.Name(k.VictimId)</b>
-                                        <small>· @k.Skill</small>
+                                        <small>·</small>
+                                        @if (k.Icon is { } killIcon)
+                                        {
+                                            <img class="hb-kill-skill" src="@killIcon" alt="" />
+                                        }
+                                        <small class="hb-kill-sk">@k.Skill</small>
                                         @if (k.Assists is { Count: > 0 } helpers)
                                         {
                                             <small class="hb-assist">· помогали: @string.Join(", ", helpers.Select(pf.Name))</small>

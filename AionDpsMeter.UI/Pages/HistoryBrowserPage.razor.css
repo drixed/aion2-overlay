@@ -44,6 +44,8 @@
 .hb-kill-line i { font-style: normal; font-weight: 400; color: #8b95a5; font-size: 11px; }
 .hb-kill-line small { margin-left: 0 !important; overflow: hidden; text-overflow: ellipsis; }
 .hb-assist { color: #b8cbff !important; }
+.hb-kill-skill { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 4px; }
+.hb-kill-sk { color: #c9d1d9 !important; }
 .hb-body { overflow-y: auto; padding: 12px 14px; min-width: 0; }
 .hb-empty { color: #8b95a5; padding: 24px; text-align: center; }
 .hb-sub2 { margin: 14px 0 6px; color: #8b95a5; font-size: 12px; }
