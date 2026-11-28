@@ -97,6 +97,21 @@ public class PvpArchiveTests
     }
 
     [Fact]
+    public void A_kill_names_who_helped_most_damage_first()
+    {
+        // 29.11: "Muku → PEIIkO" — who else hit the victim in the 10 s before the death helped
+        var log = new PvpLog(TimeSpan.FromSeconds(30));
+        log.Add(Hit(Other, Foe, "Стрела", 500, 0));          // too long before the death: no help
+        log.Add(Hit(4, Foe, "Удар", 900, 12));
+        log.Add(Hit(Other, Foe, "Стрела", 1_200, 14));
+        log.Add(Hit(Me, Foe, "Испепеление", 3_000, 15));      // the killing blow
+        log.Died(Foe, T0.AddSeconds(16));
+        var kill = Assert.Single(log.Kills());
+        Assert.Equal(Me, kill.KillerId);
+        Assert.Equal([Other, 4L], kill.Assists!);
+    }
+
+    [Fact]
     public void On_exit_the_fight_still_going_is_kept()
     {
         var log = new PvpLog(TimeSpan.FromSeconds(30));

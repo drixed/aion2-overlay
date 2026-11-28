@@ -121,9 +121,11 @@ public class PvpLogTests
         log.Add(Hit(Other, Me, "Стрела", 700, 30));
         log.Died(Me, T0.AddSeconds(31));
 
+        var kills = log.Kills();
         Assert.Equal(
             [new PvpKill(Other, Me, "Стрела", null, T0.AddSeconds(31)), new PvpKill(Me, Foe, "Snipe", "snipe.png", T0.AddSeconds(4))],
-            log.Kills());
+            kills.Select(k => k with { Assists = null }));
+        Assert.Equal([Other], kills[1].Assists!);                     // Other hit Foe 4 s before the death: helped
     }
 
     [Fact]

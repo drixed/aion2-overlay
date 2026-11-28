@@ -106,8 +106,18 @@
                             {
                                 <div class="hb-row @(k.KillerId == me ? "hb-pvp-kill" : k.VictimId == me ? "hb-pvp-death" : "")">
                                     <span class="hb-pvp-t">+@((k.At - pf.Start).TotalSeconds.ToString("0", CultureInfo.InvariantCulture)) с</span>
-                                    <span class="hb-icon" style="background-image:url('/images/classes/@(pf.Player(k.KillerId)?.ClassId ?? 0).png')"></span>
-                                    <span class="hb-row-name"><b>@pf.Name(k.KillerId)</b> → @pf.Name(k.VictimId) <small>@k.Skill</small></span>
+                                    <span class="hb-row-name hb-kill-line" title="@($"{pf.Name(k.KillerId)} добил {pf.Name(k.VictimId)} умением «{k.Skill}»{(k.Assists is { Count: > 0 } ta ? $"; помогали (били за 10 с до смерти): {string.Join(", ", ta.Select(pf.Name))}" : "")}")">
+                                        <span class="hb-icon" style="background-image:url('/images/classes/@(pf.Player(k.KillerId)?.ClassId ?? 0).png')"></span>
+                                        <b class="@(k.KillerId == me ? "hb-pvp-dealt" : "")">@pf.Name(k.KillerId)</b>
+                                        <i>добил</i>
+                                        <span class="hb-icon" style="background-image:url('/images/classes/@(pf.Player(k.VictimId)?.ClassId ?? 0).png')"></span>
+                                        <b class="@(k.VictimId == me ? "hb-pvp-taken" : "")">@pf.Name(k.VictimId)</b>
+                                        <small>· @k.Skill</small>
+                                        @if (k.Assists is { Count: > 0 } helpers)
+                                        {
+                                            <small class="hb-assist">· помогали: @string.Join(", ", helpers.Select(pf.Name))</small>
+                                        }
+                                    </span>
                                 </div>
                             }
                         </div>

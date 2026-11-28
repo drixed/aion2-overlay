@@ -5,7 +5,9 @@ namespace AionDpsMeter.Timers.Modes;
 public sealed record PvpHit(long AttackerId, long VictimId, int SkillId, string Skill, long Damage, bool Critical, DateTime At, bool Mine, string? Icon = null);
 
 /// <summary>A player killed by another: the last PvP hit on them within 5 s of the death.</summary>
-public sealed record PvpKill(long KillerId, long VictimId, string Skill, string? Icon, DateTime At);
+/// <param name="Assists">Other players who hit the victim in the 10 s before the death, most damage first (null in fights
+/// kept before they were counted).</param>
+public sealed record PvpKill(long KillerId, long VictimId, string Skill, string? Icon, DateTime At, IReadOnlyList<long>? Assists = null);
 
 /// <summary>The hits and kills of one PvP fight.</summary>
 public sealed record PvpFightHits(IReadOnlyList<PvpHit> Hits, IReadOnlyList<PvpKill> Kills);
@@ -25,6 +27,7 @@ public sealed class PvpLog(TimeSpan idle)
 {
     private readonly Lock gate = new();
     private static readonly TimeSpan KillWindow = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan AssistWindow = TimeSpan.FromSeconds(10);
     private readonly List<PvpHit> fight = [];
     private readonly List<PvpKill> kills = [];
     private DateTime lastMine = DateTime.MinValue;
@@ -108,7 +111,11 @@ public sealed class PvpLog(TimeSpan idle)
         lock (gate)
         {
             if (fight.LastOrDefault(h => h.VictimId == victim) is { } last && at - last.At <= KillWindow && at >= last.At)
-                kills.Add(new PvpKill(last.AttackerId, victim, last.Skill, last.Icon, at));
+            {
+                var helped = fight.Where(h => h.VictimId == victim && h.AttackerId != last.AttackerId && h.At <= at && at - h.At <= AssistWindow)
+                    .GroupBy(h => h.AttackerId).OrderByDescending(g => g.Sum(h => h.Damage)).Select(g => g.Key).ToList();
+                kills.Add(new PvpKill(last.AttackerId, victim, last.Skill, last.Icon, at, helped));
+            }
         }
     }
 
