@@ -173,6 +173,14 @@
 .bp-pvp-tug .l { background: linear-gradient(90deg, rgba(95, 212, 196, .55), #5fd4c4); }
 .bp-pvp-tug .r { margin-left: auto; background: linear-gradient(90deg, #ff6b81, rgba(255, 107, 129, .55)); }
 .bp-pvp-dealt { color: #5fd4c4; }
+.bp-pvp-feed { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, .08); font-size: 11px; }
+.bp-pvp-feed-row { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+.bp-pvp-feed-mark { width: 14px; flex: 0 0 14px; text-align: center; }
+.bp-pvp-feed-row.is-kill .bp-pvp-feed-mark { color: #7ee787; }
+.bp-pvp-feed-row.is-death .bp-pvp-feed-mark, .bp-pvp-feed-row.is-death b { color: #ff8f8f; }
+.bp-pvp-feed-row b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+.bp-pvp-feed-sk { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #9aa4b2; }
+.bp-pvp-feed-t { flex: 0 0 auto; color: #9aa4b2; font-variant-numeric: tabular-nums; }
 .bp-pvp-kills { margin: 0 8px 6px; display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
 .bp-pvp-kill { display: flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px; white-space: nowrap; overflow: hidden; }
 .bp-pvp-kill.is-mine { background: rgba(126, 231, 135, .1); color: #b7f5bd; }

@@ -181,19 +181,27 @@
                     <span>Получил <b class="bp-rage">@AionDpsMeter.UI.Utils.DamageFormatter.Format(pvpTaken)</b></span>
                     <span>☠ <b class="bp-win">@pvpNow.KillsBy(pvpMe.Id)</b> · 💀 <b class="bp-rage">@pvpNow.DeathsOf(pvpMe.Id)</b></span>
                 </div>
-            </div>
-        }
-        @if (!noticeOpen && Mode == AionDpsMeter.Timers.Modes.MeterMode.Pvp && MyPvpKills() is { Count: > 0 } myKills)
-        {
-            <div class="bp-pvp-kills">
-                @foreach (var k in myKills)
+                @{
+                    // my kills and deaths, the last three, oldest first; the rest are in the breakdown and the history
+                    var myKills = pvpNow.Kills.Where(k => k.KillerId == pvpMe.Id || k.VictimId == pvpMe.Id).OrderBy(k => k.At).TakeLast(3).ToList();
+                }
+                @if (myKills.Count > 0)
                 {
-                    var iKilled = entities.IsCurrentPlayer((int)k.KillerId);
-                    <div class="bp-pvp-kill @(iKilled ? "is-mine" : "is-death")" title="@k.At.ToString("HH:mm:ss")">
-                        <span>@(iKilled ? "☠ Ты убил" : "💀 Тебя убил")</span>
-                        <b>@RecapName(iKilled ? k.VictimId : k.KillerId)</b>
-                        <span class="bp-pvp-icon">@if (k.Icon is { } killIcon) { <img src="@killIcon" alt="" /> }</span>
-                        <span class="bp-pvp-kill-sk">@k.Skill</span>
+                    <div class="bp-pvp-feed">
+                        @foreach (var k in myKills)
+                        {
+                            var iKilled = k.KillerId == pvpMe.Id;
+                            var who = iKilled ? k.VictimId : k.KillerId;
+                            var since = k.At - pvpNow.Start;
+                            <div class="bp-pvp-feed-row @(iKilled ? "is-kill" : "is-death")"
+                                 title="@($"{(iKilled ? "Ты убил" : "Тебя убил")} {pvpNow.Name(who)} · {k.Skill}{(k.Assists is { Count: > 0 } ka ? $" · помогали: {string.Join(", ", ka.Select(pvpNow.Name))}" : "")} · {k.At:HH:mm:ss}")">
+                                <span class="bp-pvp-feed-mark">@(iKilled ? "☠" : "💀")</span>
+                                <span class="bp-pvp-icon">@if (k.Icon is { } killIcon) { <img src="@killIcon" alt="" /> }</span>
+                                <b>@pvpNow.Name(who)</b>
+                                <span class="bp-pvp-feed-sk">@k.Skill</span>
+                                <span class="bp-pvp-feed-t">@($"{(int)Math.Max(0, since.TotalMinutes)}:{Math.Max(0, since.Seconds):00}")</span>
+                            </div>
+                        }
                     </div>
                 }
             </div>
