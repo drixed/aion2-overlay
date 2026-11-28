@@ -49,12 +49,7 @@
                 </button>
                 @foreach (var pf in Modes.PvpFights())
                 {
-                    var me = pf.Me?.Id ?? 0;
-                    var foes = pf.Opponents();
-                    <button type="button" class="hb-item @(pvpAt == pf.Start ? "on" : "")" @onclick="() => SelectPvp(pf.Start)">
-                        <span class="hb-item-name">⚔ @(foes.Count == 0 ? "PvP-бой" : string.Join(", ", foes.Take(2).Select(pf.Name)) + (foes.Count > 2 ? $" +{foes.Count - 2}" : ""))</span>
-                        <span class="hb-item-meta">@pf.Start.ToString("dd.MM HH:mm") · @Clock(pf.Duration) · <span class="hb-pvp-dealt">+@Fmt(pf.Damage(me, null))</span> / <span class="hb-pvp-taken">−@Fmt(pf.Damage(null, me))</span>@(pf.KillsBy(me) > 0 ? $" · ☠{pf.KillsBy(me)}" : "")@(pf.DeathsOf(me) > 0 ? $" · 💀{pf.DeathsOf(me)}" : "")</span>
-                    </button>
+                    @PvpItem(pf)
                 }
             }
             else
@@ -64,12 +59,19 @@
                 <span class="hb-item-name">● Текущий бой</span>
                 <span class="hb-item-meta">@(Sessions.GetActiveTargetSession() is null ? "нет боя" : "идёт сейчас")</span>
             </button>
-            @foreach (var item in items)
+            @foreach (var (item, pvpItem) in FightsAndPvp())
             {
-                <button type="button" class="hb-item @(selected == item.SessionId ? "on" : "")" @onclick="() => Select(item.SessionId)">
-                    <span class="hb-item-name">@(string.IsNullOrWhiteSpace(item.TargetName) ? "Бой" : item.TargetName)</span>
-                    <span class="hb-item-meta">@item.SessionStart.ToString("dd.MM HH:mm") · @Clock(item.Duration) · @Fmt(item.TotalDamage) · @item.PlayerCount игр.</span>
-                </button>
+                @if (pvpItem is { } pf)
+                {
+                    @PvpItem(pf)
+                }
+                else if (item is not null)
+                {
+                    <button type="button" class="hb-item @(selected == item.SessionId ? "on" : "")" @onclick="() => Select(item.SessionId)">
+                        <span class="hb-item-name">@(string.IsNullOrWhiteSpace(item.TargetName) ? "Бой" : item.TargetName)</span>
+                        <span class="hb-item-meta">@item.SessionStart.ToString("dd.MM HH:mm") · @Clock(item.Duration) · @Fmt(item.TotalDamage) · @item.PlayerCount игр.</span>
+                    </button>
+                }
             }
             }
         </aside>
@@ -299,6 +301,29 @@
         // the fight going on, else the newest kept one
         SelectPvp(Modes.CurrentPvp()?.Me is not null ? null : Modes.PvpFights().FirstOrDefault()?.Start);
     }
+
+    /// <summary>The "Бои" list: the saved fights and the PvP fights together, newest first (a PvP fight matches the search
+    /// by an opponent's name); the PvP ones no older than the oldest fight the list has.</summary>
+    private List<(HistorySessionListItem? Item, AionDpsMeter.Timers.Modes.PvpFightRecord? Pvp)> FightsAndPvp()
+    {
+        var oldest = items.Count >= 150 ? items.Min(i => i.SessionStart) : DateTime.MinValue;
+        var pvps = Modes.PvpFights().Where(f => f.Start >= oldest
+            && (query.Length == 0 || f.Players.Any(p => !p.IsUser && p.Name.Contains(query, StringComparison.OrdinalIgnoreCase))));
+        return items.Select(i => (At: i.SessionStart, Item: (HistorySessionListItem?)i, Pvp: (AionDpsMeter.Timers.Modes.PvpFightRecord?)null))
+            .Concat(pvps.Select(f => (At: f.Start, Item: (HistorySessionListItem?)null, Pvp: (AionDpsMeter.Timers.Modes.PvpFightRecord?)f)))
+            .OrderByDescending(x => x.At).Select(x => (x.Item, x.Pvp)).ToList();
+    }
+
+    /// <summary>A PvP fight in a list: who with, when, what I dealt and took, kills and deaths; a click shows it.</summary>
+    private RenderFragment PvpItem(AionDpsMeter.Timers.Modes.PvpFightRecord pf) => __builder =>
+    {
+        var me = pf.Me?.Id ?? 0;
+        var foes = pf.Opponents();
+        <button type="button" class="hb-item hb-item--pvp @(pvp && pvpAt == pf.Start ? "on" : "")" @onclick="() => { pvp = true; SelectPvp(pf.Start); }">
+            <span class="hb-item-name">⚔ @(foes.Count == 0 ? "PvP-бой" : string.Join(", ", foes.Take(2).Select(pf.Name)) + (foes.Count > 2 ? $" +{foes.Count - 2}" : ""))</span>
+            <span class="hb-item-meta">@pf.Start.ToString("dd.MM HH:mm") · @Clock(pf.Duration) · <span class="hb-pvp-dealt">+@Fmt(pf.Damage(me, null))</span> / <span class="hb-pvp-taken">−@Fmt(pf.Damage(null, me))</span>@(pf.KillsBy(me) > 0 ? $" · ☠{pf.KillsBy(me)}" : "")@(pf.DeathsOf(me) > 0 ? $" · 💀{pf.DeathsOf(me)}" : "")</span>
+        </button>
+    };
 
     private void SelectPvp(DateTime? start)
     {
