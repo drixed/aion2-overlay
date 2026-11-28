@@ -179,6 +179,7 @@
 .bp-pvp-feed-row.is-kill .bp-pvp-feed-mark { color: #7ee787; }
 .bp-pvp-feed-row.is-death .bp-pvp-feed-mark, .bp-pvp-feed-row.is-death b { color: #ff8f8f; }
 .bp-pvp-feed-row b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+.bp-pvp-feed-row.is-kill b { color: #7ee787; }
 .bp-pvp-feed-sk { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #9aa4b2; }
 .bp-pvp-feed-t { flex: 0 0 auto; color: #9aa4b2; font-variant-numeric: tabular-nums; }
 .bp-pvp-kills { margin: 0 8px 6px; display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
