@@ -152,6 +152,11 @@ namespace AionDpsMeter.UI.Pages
         private long? recapPlayer;
         private long? pvpPlayer;
 
+        /// <summary>The PvP kill/death mark: a drawn skull in the current colour (the ☠ glyph came out thin and small).</summary>
+        private static readonly MarkupString Skull = new(
+            "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M8 1.2C4.6 1.2 2 3.7 2 6.9c0 1.9.9 3.4 2.3 4.3V13c0 .6.5 1 1 1h.9v-1.4h1V14h1.6v-1.4h1V14h.9c.5 0 1-.4 1-1v-1.8c1.4-.9 2.3-2.4 2.3-4.3C14 3.7 11.4 1.2 8 1.2Z\"/>"
+            + "<circle cx=\"5.7\" cy=\"7.3\" r=\"1.6\" fill=\"rgba(0,0,0,.78)\"/><circle cx=\"10.3\" cy=\"7.3\" r=\"1.6\" fill=\"rgba(0,0,0,.78)\"/><path d=\"M8 8.9l-1 1.7h2Z\" fill=\"rgba(0,0,0,.78)\"/></svg>");
+
         /// <summary>The skull on a row opens (or closes) that player's last death recap.</summary>
         private void ToggleRecap(long playerId) => recapPlayer = recapPlayer == playerId ? null : playerId;
 

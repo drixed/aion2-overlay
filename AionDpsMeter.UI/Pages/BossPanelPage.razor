@@ -179,7 +179,10 @@
                 <div class="bp-card-bottom">
                     <span>Нанёс <b class="bp-pvp-dealt">@AionDpsMeter.UI.Utils.DamageFormatter.Format(pvpDealt)</b></span>
                     <span>Получил <b class="bp-rage">@AionDpsMeter.UI.Utils.DamageFormatter.Format(pvpTaken)</b></span>
-                    <span>☠ <b class="bp-win">@pvpNow.KillsBy(pvpMe.Id)</b> · 💀 <b class="bp-rage">@pvpNow.DeathsOf(pvpMe.Id)</b></span>
+                    <span class="bp-pvp-score">
+                        <span class="bp-pvp-feed-mark is-kill" title="Убийств">@Skull</span><b class="bp-win">@pvpNow.KillsBy(pvpMe.Id)</b>
+                        <span class="bp-pvp-feed-mark is-death" title="Смертей">@Skull</span><b class="bp-rage">@pvpNow.DeathsOf(pvpMe.Id)</b>
+                    </span>
                 </div>
                 @{
                     // my kills and deaths, the last three, oldest first; the rest are in the breakdown and the history
@@ -195,7 +198,7 @@
                             var since = k.At - pvpNow.Start;
                             <div class="bp-pvp-feed-row @(iKilled ? "is-kill" : "is-death")"
                                  title="@($"{(iKilled ? "Ты убил" : "Тебя убил")} {pvpNow.Name(who)} · {k.Skill}{(k.Assists is { Count: > 0 } ka ? $" · помогали: {string.Join(", ", ka.Select(pvpNow.Name))}" : "")} · {k.At:HH:mm:ss}")">
-                                <span class="bp-pvp-feed-mark">@(iKilled ? "☠" : "💀")</span>
+                                <span class="bp-pvp-feed-mark">@Skull</span>
                                 <span class="bp-pvp-icon">@if (k.Icon is { } killIcon) { <img src="@killIcon" alt="" /> }</span>
                                 <b>@pvpNow.Name(who)</b>
                                 <span class="bp-pvp-feed-sk">@k.Skill</span>
