@@ -40,7 +40,10 @@ public static class TimersServiceCollectionExtensions
             store.LoadOrCreate();
             return store;
         });
-        services.AddSingleton<IServerContext, EntityTrackerServerContext>();
+        services.AddSingleton<IServerContext>(sp => new EntityTrackerServerContext( // aion2-overlay fork: the last server kept over restarts
+            sp.GetRequiredService<AionDpsMeter.Services.Services.Entity.EntityTracker>(),
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<EntityTrackerServerContext>>(),
+            Path.Combine(AppContext.BaseDirectory, "last-server.txt")));
         services.AddSingleton<IMobHpSource, EntityTrackerHpSource>();
         services.AddSingleton<KillWatcher>();
         services.AddSingleton<AlertService>();

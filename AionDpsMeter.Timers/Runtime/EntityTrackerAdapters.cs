@@ -12,10 +12,25 @@ namespace AionDpsMeter.Timers.Runtime;
 /// party data, so solo players would always read 0). After a character switch several players carry IsUser; the
 /// newest one is the character being played.
 /// </summary>
-public sealed class EntityTrackerServerContext(EntityTracker entities, ILogger<EntityTrackerServerContext> logger) : IServerContext
+/// <param name="lastServerFile">aion2-overlay fork: where the last known server is kept, so right after a restart (before
+/// the game names the character) the boss timers kept for that server show; null keeps it in memory only.</param>
+public sealed class EntityTrackerServerContext(EntityTracker entities, ILogger<EntityTrackerServerContext> logger, string? lastServerFile = null) : IServerContext
 {
-    private int last;
+    private int last = ReadLast(lastServerFile);
     private bool reported;
+
+    private static int ReadLast(string? file)
+    {
+        try { return file is not null && File.Exists(file) && int.TryParse(File.ReadAllText(file).Trim(), out var id) ? id : 0; }
+        catch (Exception) { return 0; }
+    }
+
+    private void KeepLast(int id)
+    {
+        if (id == last || lastServerFile is null) return;
+        try { File.WriteAllText(lastServerFile, id.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+        catch (Exception) { }
+    }
 
     public int CurrentServerId
     {
@@ -35,7 +50,11 @@ public sealed class EntityTrackerServerContext(EntityTracker entities, ILogger<E
                         unnamed.ServerId);
                 }
                 var id = user is null ? 0 : IdOf(user.ServerName);
-                if (id != 0) last = id;
+                if (id != 0)
+                {
+                    KeepLast(id);
+                    last = id;
+                }
             }
             catch (Exception) { }
             return last;

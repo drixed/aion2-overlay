@@ -88,6 +88,19 @@ public class FieldBossTrackerTests
     }
 
     [Fact]
+    public void A_list_hours_after_the_kill_still_teaches_the_interval()
+    {
+        // 29.11: Ragt was killed at 17:55 and the map list came later than 30 min: the interval was never learned, the tile
+        // stayed "—" over restarts
+        var t = Tracker();
+        var killedAt = time.GetUtcNow();
+        t.OnKill(1, 2400800);
+        time.Advance(TimeSpan.FromHours(3));
+        t.OnList(1, List(1110, 3, Slot(1110, 2, false, killedAt.AddMinutes(660))));
+        Assert.Equal(660, t.RespawnMinutesOf(2400800));
+    }
+
+    [Fact]
     public void A_kill_without_a_known_interval_has_no_spawn_time_until_data_gives_one()
     {
         var t = Tracker();

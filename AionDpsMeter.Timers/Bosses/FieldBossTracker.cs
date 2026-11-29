@@ -199,7 +199,8 @@ public sealed class FieldBossTracker(BossCatalog catalog, Func<ScheduleData> dat
     private void LearnRespawn(int code, BossTimer? old, DateTimeOffset back, DateTimeOffset now)
     {
         DateTimeOffset? died = null;
-        if (old?.LastKill is { } kill && kill <= now && now - kill < TimeSpan.FromMinutes(30) && back > kill) died = kill;
+        // a list hours after the kill still tells (it gives the comeback as a time); 6 h keeps a later death of the boss out
+        if (old?.LastKill is { } kill && kill <= now && now - kill < TimeSpan.FromHours(6) && back > kill) died = kill;
         else if (old is { Alive: true, ListedAt: { } listed } && now - listed < TimeSpan.FromMinutes(3)) died = now;
         if (died is not { } d) return;
         var minutes = (int)Math.Round((back - d).TotalMinutes / 5.0) * 5;

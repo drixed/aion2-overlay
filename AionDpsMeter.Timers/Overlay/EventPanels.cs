@@ -94,6 +94,9 @@ public static class EventPanels
             return new EventTile(id, name, "boss", next - now <= BossSoon ? ChipState.Soon : ChipState.Idle, Clock(next - now), 0);
         if (b.NextSpawn is { } passed && now - passed < AionDpsMeter.Timers.Feed.TimersFeed.OverdueWindow)
             return new EventTile(id, name, "boss", ChipState.Soon, "скоро", 0);
+        // killed, the comeback not known yet (no interval learned, no map list since): when it died
+        if (b.LastKill is { } died && b.NextSpawn is null)
+            return new EventTile(id, name, "boss", ChipState.Idle, "убит " + died.ToLocalTime().ToString("HH:mm"), 0);
         return new EventTile(id, name, "boss", ChipState.Idle, "—", 0);
     }
 

@@ -21,6 +21,20 @@ public class EntityTrackerAdaptersTests
     }
 
     [Fact]
+    public void The_last_server_is_known_right_after_a_restart()
+    {
+        // 29.11: after a restart the boss tiles showed "—" until the game named the character: the server was only in
+        // memory, and the kept timers are filed by server
+        using var dir = new TempDir();
+        var file = dir.File("last-server.txt");
+        var entities = new EntityTracker();
+        entities.SetSessionPlayerName(10, "Me", 0, "ISR", isUser: true);
+        Assert.Equal(2001, new EntityTrackerServerContext(entities, Log, file).CurrentServerId);
+
+        Assert.Equal(2001, new EntityTrackerServerContext(new EntityTracker(), Log, file).CurrentServerId);
+    }
+
+    [Fact]
     public void A_solo_players_server_comes_from_the_server_name()
     {
         // Upstream only sets ServerName for the user's own character; ServerId stays 0 outside a party.

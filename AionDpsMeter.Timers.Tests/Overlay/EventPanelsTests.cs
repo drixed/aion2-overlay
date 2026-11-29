@@ -103,6 +103,16 @@ public class EventPanelsTests
     }
 
     [Fact]
+    public void A_boss_killed_with_no_known_respawn_shows_when_it_was_killed()
+    {
+        // 29.11: "Глава армии Рагт" showed "—" although the kill was known (and kept over restarts)
+        var killed = At.AddHours(-2);
+        var boss = new AionDpsMeter.Timers.Bosses.BossTimer(1, 7, 100, 1, false, null, null, killed, At);
+        var tile = EventPanels.Tiles(At, Data, new EventPanel { EventIds = ["boss:7"] }, [boss], k => $"Босс {k}").Single();
+        Assert.Equal((ChipState.Idle, "убит " + killed.ToLocalTime().ToString("HH:mm")), (tile.State, tile.Countdown));
+    }
+
+    [Fact]
     public void A_boss_added_before_its_map_was_opened_shows_its_name_with_no_time_yet() =>
         Assert.Equal(new EventTile("boss:99", "Босс 99", "boss", ChipState.Idle, "—", 0),
             EventPanels.Tiles(At, Data, new EventPanel { EventIds = ["boss:99"] }, [], k => $"Босс {k}").Single());
