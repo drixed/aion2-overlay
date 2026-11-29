@@ -151,9 +151,31 @@ public sealed class MeterModesService : IDisposable
         Dummy = new DummyRun(TimeSpan.FromSeconds(dummySeconds));
     }
 
+    private readonly AionDpsMeter.Timers.Fight.GroundObjects groundObjects = new();
+
+    private static AionDpsMeter.Timers.Fight.GroundObjects.Who WhoIs(Player p) =>
+        new(p.Id, p.IsIdentified, p.IsUser, p.CharacterLevel > 0, (int)(p.CharacterClass?.Id ?? 0));
+
+    /// <summary>A wall or an aura on the ground hitting with no owner from the game (away from the fight): its caster's
+    /// damage. Registered as a summon before the session takes the hit, so it lands on the caster's row.</summary>
+    private void OwnGroundObject(PlayerDamage d)
+    {
+        if (d.TargetEntity is not { } target || d.Skill is not { } skill) return;
+        var actor = entities.GetPlayerEntity(d.SourceEntity.Id) ?? d.SourceEntity;
+        if (actor.IsIdentified || actor.IsUser)
+        {
+            groundObjects.Hit(actor.Id, target.Id, d.DateTime);
+            return;
+        }
+        if (entities.IsSummon(actor.Id) || !AionDpsMeter.Timers.Fight.GroundObjects.IsObjectSkill(skill.Id)) return;
+        if (groundObjects.OwnerOf(WhoIs(actor), skill.Id, target.Id, entities.PlayerEntities.Select(WhoIs), d.DateTime) is { } owner)
+            entities.RegisterSummon(actor.Id, (int)owner);
+    }
+
     private void OnDamage(PlayerDamage d)
     {
         if (d.SourceEntity is null || d.Damage <= 0) return;
+        try { OwnGroundObject(d); } catch (Exception) { } // never in the way of the hit itself
         // a summoned object's hit (the session gives it to its owner later, the feed comes first): counted as the owner's
         var sourceId = entities.GetSummonOwner(d.SourceEntity.Id) is { } owner ? owner : d.SourceEntity.Id;
         var mine = sourceId == d.SourceEntity.Id ? d.SourceEntity.IsUser : entities.GetPlayerEntity(sourceId)?.IsUser == true;

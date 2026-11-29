@@ -14,6 +14,7 @@ namespace AionDpsMeter.UI.Services.TimerWindow
     public static class DisposedWebViewGuard
     {
         private static bool installed;
+        private static long ignored;
 
         public static void Install(ILogger logger)
         {
@@ -22,8 +23,12 @@ namespace AionDpsMeter.UI.Services.TimerWindow
             Application.Current.DispatcherUnhandledException += (_, e) =>
             {
                 if (!IsDisposedWebView(e.Exception)) return;
-                logger.LogWarning(e.Exception, "A closed window was still being drawn; ignored");
                 e.Handled = true;
+                // aion2-overlay fork: the stack once, then a count now and then — logged in full every time it filled the
+                // log with ~600 MB a day (Nov 2026)
+                var n = ++ignored;
+                if (n == 1) logger.LogWarning(e.Exception, "A closed window was still being drawn; ignored");
+                else if (n % 1000 == 0) logger.LogWarning("A closed window was still being drawn; ignored {Count} times so far", n);
             };
         }
 
