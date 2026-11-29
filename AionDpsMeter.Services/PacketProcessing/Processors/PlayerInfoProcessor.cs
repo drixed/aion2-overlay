@@ -13,6 +13,7 @@ namespace AionDpsMeter.Services.PacketProcessing.Processors
             Fork.RawTap.Forward(listeners, packet); // aion2-overlay fork: entering a map carries my own place (the map)
             if (!TryParseInfo(packet.Data, out PlayerInfoResult result)) return;
             entityTracker.SetSessionPlayerName(result.EntityId, result.Name, result.CombatPower, ServerMap.GetName(result.ServerId), true);
+            entityTracker.SetOwnServer(ServerMap.GetName(result.ServerId)); // aion2-overlay fork: my server, from the map entry only
         }
 
         private bool TryParseInfo(byte[] data, out PlayerInfoResult result)

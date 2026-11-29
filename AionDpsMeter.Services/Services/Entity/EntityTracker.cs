@@ -26,6 +26,15 @@ namespace AionDpsMeter.Services.Services.Entity
 
         private string currentUserName = string.Empty;
 
+        /// <summary>aion2-overlay fork: the played character's server as the map entry names it (33 36, the game's word about
+        /// me); the party data and the restored profile named another one, and the boss timers split between the two.</summary>
+        public string OwnServerName { get; private set; } = string.Empty;
+
+        public void SetOwnServer(string serverName)
+        {
+            if (!string.IsNullOrEmpty(serverName)) OwnServerName = serverName;
+        }
+
         private const int UnknownEntityHpThreshold = 1_000_000;
 
 

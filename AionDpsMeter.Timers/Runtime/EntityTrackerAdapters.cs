@@ -49,7 +49,8 @@ public sealed class EntityTrackerServerContext(EntityTracker entities, ILogger<E
                         "Played character's server is not in RATmeter's server table (party server id {ServerId}); boss timers use one shared group",
                         unnamed.ServerId);
                 }
-                var id = user is null ? 0 : IdOf(user.ServerName);
+                // the map entry's word first: the party data and the restored profile named another server (Nov 2026)
+                var id = entities.OwnServerName is { Length: > 0 } own ? IdOf(own) : user is null ? 0 : IdOf(user.ServerName);
                 if (id != 0)
                 {
                     KeepLast(id);
