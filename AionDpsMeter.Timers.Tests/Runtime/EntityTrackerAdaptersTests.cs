@@ -32,6 +32,18 @@ public class EntityTrackerAdaptersTests
     }
 
     [Fact]
+    public void Before_a_map_entry_the_restored_profile_does_not_replace_the_kept_server()
+    {
+        using var dir = new TempDir();
+        var file = dir.File("last-server.txt");
+        File.WriteAllText(file, "1009");
+        var entities = new EntityTracker();
+        entities.SetSessionPlayerName(10, "DROXARED", 0, "MES", isUser: true);   // named from the profile after a restart
+        Assert.Equal(1009, new EntityTrackerServerContext(entities, Log, file).CurrentServerId);
+        Assert.Equal("1009", File.ReadAllText(file));
+    }
+
+    [Fact]
     public void The_last_server_is_known_right_after_a_restart()
     {
         // 29.11: after a restart the boss tiles showed "—" until the game named the character: the server was only in

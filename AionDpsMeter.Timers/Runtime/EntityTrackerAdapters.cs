@@ -50,7 +50,8 @@ public sealed class EntityTrackerServerContext(EntityTracker entities, ILogger<E
                         unnamed.ServerId);
                 }
                 // the map entry's word first: the party data and the restored profile named another server (Nov 2026)
-                var id = entities.OwnServerName is { Length: > 0 } own ? IdOf(own) : user is null ? 0 : IdOf(user.ServerName);
+                // the rest only while no server is known at all (it never replaces the kept one)
+                var id = entities.OwnServerName is { Length: > 0 } own ? IdOf(own) : last == 0 && user is not null ? IdOf(user.ServerName) : 0;
                 if (id != 0)
                 {
                     KeepLast(id);
