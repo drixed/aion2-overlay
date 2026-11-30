@@ -316,12 +316,15 @@
             }
             }
         </div>
-        @if (!Compact)
+        @if (!Compact || FarmShown) @* compact too: the farm income vanished with the footer out of combat *@
         {
-            <div class="bp-footer">
+            <div class="bp-footer @(Compact ? "bp-footer--farm" : "")">
                 <div class="bp-footer-line">
                     <span class="bp-events">
-                        <span class="bp-status @(Fight is not null ? "bp-status--fight" : "")" title="@HeaderTitle">@HeaderTitle</span>
+                        @if (!Compact)
+                        {
+                            <span class="bp-status @(Fight is not null ? "bp-status--fight" : "")" title="@HeaderTitle">@HeaderTitle</span>
+                        }
                         @if (Options.ShowFarmIncome && (Farm.Gained(AionDpsMeter.Timers.Farm.FarmIncome.Kina) > 0 || Farm.Gained(AionDpsMeter.Timers.Farm.FarmIncome.AbyssPoints) > 0))
                         {
                             var nowFarm = DateTime.Now;
@@ -340,7 +343,7 @@
                                 }
                             </span>
                         }
-                        @foreach (var chip in Chips)
+                        @foreach (var chip in Chips.Where(_ => !Compact))
                         {
                             <span class="bp-ev bp-ev--@chip.State.ToString().ToLowerInvariant()" style="--ev:@EventIcons.Color(chip.Icon)" title="@chip.Tooltip">
                                 @((MarkupString)EventIcons.Svg(chip.Icon))
@@ -355,7 +358,7 @@
                             </span>
                         }
                     </span>
-                    @if (Energy is { } en)
+                    @if (!Compact && Energy is { } en)
                     {
                         <span class="bp-energy @(en.FromEarlierSession ? "bp-energy--old" : "")"
                               title="@(en.FromEarlierSession ? $"Последнее известное значение ({en.At.ToLocalTime():HH:mm}); игра пришлёт новое при пополнении" : "Энергия")">

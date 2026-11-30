@@ -152,6 +152,10 @@ namespace AionDpsMeter.UI.Pages
         private long? recapPlayer;
         private long? pvpPlayer;
 
+        /// <summary>The farm income line has something to show (it stays in the compact window too).</summary>
+        private bool FarmShown => Options.ShowFarmIncome
+            && (Farm.Gained(AionDpsMeter.Timers.Farm.FarmIncome.Kina) > 0 || Farm.Gained(AionDpsMeter.Timers.Farm.FarmIncome.AbyssPoints) > 0);
+
         /// <summary>The PvP kill/death mark: the white 💀 (the thin ☠ glyph did not read); the badge's colour tells a kill from a death.</summary>
         private const string Skull = "💀";
 
