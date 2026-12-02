@@ -212,5 +212,10 @@
     "111024": 2400855
   },
   "fieldBossSlotsSource": "Place order of the in-game field boss list: SkeeveAN/Aion-DPS-Meter Client/assets/aion2/bosses/field_bosses.json @ f6ef644, MIT (c) 2026 SkeeveTV; checked against our captures by map coordinates",
-  "eventsSource": "Times of argo-spirit-king, guardian-lord-nahma, abyss-executors, artifact-siege: SkeeveAN/Aion-DPS-Meter Client/assets/aion2/schedule/events.json @ f6ef644, MIT (c) 2026 SkeeveTV"
+  "eventsSource": "Times of argo-spirit-king, guardian-lord-nahma, abyss-executors, artifact-siege: SkeeveAN/Aion-DPS-Meter Client/assets/aion2/schedule/events.json @ f6ef644, MIT (c) 2026 SkeeveTV",
+  "notice": {
+    "id": "auto-sync-20261202",
+    "title": "Метр обновляется под новый патч",
+    "text": "Вышел новый патч игры, и метр сейчас обновляется под него. Пока это не завершено, что-то может работать непредсказуемо.\nКогда изменения будут готовы, программа предложит обновиться.\nСпасибо за терпение."
+  }
 }
