@@ -371,7 +371,7 @@
 
     private void RefreshCurrent()
     {
-        if (Sessions.GetActiveTargetSession() is { } live) snap = HistorySessionSnapshot.From(live);
+        if (Sessions.GetActiveSnapshot() is { } live) snap = live;
         player ??= snap?.PlayerStats.FirstOrDefault(p => p.IsUser)?.PlayerId;
     }
 

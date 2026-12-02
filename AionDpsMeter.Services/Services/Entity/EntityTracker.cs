@@ -1,4 +1,5 @@
 ﻿using AionDpsMeter.Core.Models;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 
 namespace AionDpsMeter.Services.Services.Entity
@@ -9,20 +10,24 @@ namespace AionDpsMeter.Services.Services.Entity
         // Fired when a summon is registered: (summonId, ownerId)
         public event Action<int, int>? SummonRegistered;
 
-        public List<Player> PlayerEntities => sessionPlayers.Values.ToList();
+        // aion2-overlay fork: in the order they appeared, as the plain dictionary gave them
+        public List<Player> PlayerEntities => sessionPlayers.Values.OrderBy(p => p.CreatedAt).ToList();
         public List<Mob> TargetEntities => targetEntities.Values.ToList();
         public int PlayerEntityCount => sessionPlayers.Count;
         public int TargetEntityCount => targetEntities.Count;
         public int SummonCount => summons.Count;
 
-        // Session id -> player. 
-        private readonly Dictionary<int, Player> sessionPlayers = [];
+        // aion2-overlay fork: concurrent — the packet thread writes while the windows read; with plain dictionaries a read in
+        // that moment threw ("Index was outside the bounds", "Collection was modified") and could end the whole app
+
+        // Session id -> player.
+        private readonly ConcurrentDictionary<int, Player> sessionPlayers = new();
 
         // Global id -> player.
-        private readonly Dictionary<int, Player> globalPlayers = [];
+        private readonly ConcurrentDictionary<int, Player> globalPlayers = new();
 
-        private readonly Dictionary<int, Mob> targetEntities = [];
-        private readonly Dictionary<int, int> summons = []; // summonId -> ownerId
+        private readonly ConcurrentDictionary<int, Mob> targetEntities = new();
+        private readonly ConcurrentDictionary<int, int> summons = new(); // summonId -> ownerId
 
         private string currentUserName = string.Empty;
 
@@ -137,7 +142,7 @@ namespace AionDpsMeter.Services.Services.Entity
         public void CleanupUnidSessionPlayers()
         {
             var toRemove = sessionPlayers.Where(r=>!r.Value.IsIdentified && r.Value.CreatedAt < DateTime.Now.AddMinutes(-10)).ToList();
-            foreach (var kvp in toRemove) sessionPlayers.Remove(kvp.Key);
+            foreach (var kvp in toRemove) sessionPlayers.TryRemove(kvp.Key, out _);
         }
 
         public void SetSessionPlayerName(int sessionId, string name, int combatPower, string serverName = "", bool isUser = false)
@@ -147,7 +152,7 @@ namespace AionDpsMeter.Services.Services.Entity
                 // Same session id, but it was already confirmed as a different
                 // player - the id has been reused for someone else. Drop the
                 // stale entity (and whatever it was linked to) and start fresh.
-                sessionPlayers.Remove(sessionId);
+                sessionPlayers.TryRemove(sessionId, out _);
             }
 
             var player = GetOrCreateSessionPlayer(sessionId);

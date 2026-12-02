@@ -63,6 +63,16 @@ namespace AionDpsMeter.Services.Services.Session
         }
 
       
+        /// <summary>aion2-overlay fork: a copy of the running fight for the history windows, null without one. Taken under the
+        /// lock the packet thread writes under: copied without it, the meter crashed ("Collection was modified").</summary>
+        public HistorySessionSnapshot? GetActiveSnapshot()
+        {
+            lock (lockObject)
+            {
+                return GetActiveTargetSession() is { } live ? HistorySessionSnapshot.From(live) : null;
+            }
+        }
+
         public IEnumerable<TargetCombatSession> GetTargetHistory(int targetId)
         {
             lock (lockObject)
@@ -167,7 +177,7 @@ namespace AionDpsMeter.Services.Services.Session
 
         public void RegisterPlayerDeath(int playerId)
         {
-            GetActiveTargetSession()?.RegisterPlayerDeath(playerId);
+            lock (lockObject) { GetActiveTargetSession()?.RegisterPlayerDeath(playerId); } // aion2-overlay fork: under the lock like the rest
         }
 
         public double GetPartyDps()

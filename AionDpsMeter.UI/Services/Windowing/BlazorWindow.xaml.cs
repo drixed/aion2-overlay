@@ -47,6 +47,14 @@ namespace AionDpsMeter.UI.Services.Windowing
 
             BlazorWebView.BlazorWebViewInitialized += (_, e) =>
                 e.WebView.DefaultBackgroundColor = System.Drawing.Color.Transparent;
+
+            // aion2-overlay fork: closing a WPF window does not dispose its Blazor page — its timers went on for good (a closed
+            // history window still copied the fight every second, drew into a dead WebView and kept its memory)
+            Closed += async (_, _) =>
+            {
+                try { await BlazorWebView.DisposeAsync(); }
+                catch (Exception) { /* the WebView may be gone already */ }
+            };
         }
     }
 }

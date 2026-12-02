@@ -86,8 +86,8 @@ namespace AionDpsMeter.UI.Services.TimerWindow
         /// <summary>A second copy of the meter was started: this one comes back to the front (from the tray too).</summary>
         public void ShowMeter() => OnUi(() =>
         {
+            if (main is null || !IsOpen(main)) return; // closing already: showing a closed window ended the app with an error
             ShowAll(byUser: true);
-            if (main is null) return;
             if (!main.IsVisible) main.Show();
             if (main.WindowState == WindowState.Minimized) main.WindowState = WindowState.Normal;
             main.Activate();
@@ -140,9 +140,12 @@ namespace AionDpsMeter.UI.Services.TimerWindow
             }
         }
 
+        /// <summary>WPF drops a window from this list when it closes; a closed one cannot be shown again (Show throws).</summary>
+        private static bool IsOpen(Window w) => Application.Current?.Windows.OfType<Window>().Contains(w) == true;
+
         private void ShowAll(bool byUser)
         {
-            foreach (var w in hidden)
+            foreach (var w in hidden.Where(IsOpen).ToList()) // one closed while it was hidden stays closed
             {
                 w.Show();
                 if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;

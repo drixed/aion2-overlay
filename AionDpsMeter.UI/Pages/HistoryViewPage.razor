@@ -417,7 +417,7 @@
         try
         {
             snap = session is { } g ? Store.GetSession(g)
-                : Sessions.GetActiveTargetSession() is { } live ? HistorySessionSnapshot.From(live) : snap;
+                : Sessions.GetActiveSnapshot() ?? snap;
         }
         catch (Exception) { }
     }

@@ -22,7 +22,12 @@ namespace AionDpsMeter.UI.Services.TimerWindow
             installed = true;
             Application.Current.DispatcherUnhandledException += (_, e) =>
             {
-                if (!IsDisposedWebView(e.Exception)) return;
+                if (!IsDisposedWebView(e.Exception))
+                {
+                    // this ends the app: into the meter's own log too, not only into the Windows event log
+                    logger.LogCritical(e.Exception, "The meter closes because of an error");
+                    return;
+                }
                 e.Handled = true;
                 // aion2-overlay fork: the stack once, then a count now and then — logged in full every time it filled the
                 // log with ~600 MB a day (Nov 2026)
