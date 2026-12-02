@@ -25,7 +25,7 @@ namespace AionDpsMeter.Services.PacketCapture
         private const int ReadTimeoutMs = 100;
         private const int DetectionThreshold = 5;
         private const int GraceWindowMs = 2000;
-        private const int WatchdogTimeoutMs = 60_000;
+        private const int WatchdogTimeoutMs = Fork.GameStreamWatch.CheckEveryMs; // aion2-overlay fork: was 60 s
 
         private static readonly byte[] HeartbeatPattern = { 0x0E, 0x00, 0x36 };
         // ────────────────────────────────────────────────────────────────────────
@@ -52,7 +52,7 @@ namespace AionDpsMeter.Services.PacketCapture
         private readonly CancellationTokenSource cts = new();
 
         private Timer? watchdogTimer;
-        private volatile int watchdogHeartbeatsSinceCheck;   // reset on each heartbeat hit
+        private readonly Fork.GameStreamWatch gameStream = new(); // aion2-overlay fork: the game's keep-alives, not any bytes on the port
 
         private volatile bool isCapturing;
         private volatile int appDroppedPackets;
@@ -269,7 +269,7 @@ namespace AionDpsMeter.Services.PacketCapture
             if (raw.SourceAdapter != lockedAdapter) return;
             if (tcp.SourcePort != lockedPort) return;
 
-            Interlocked.Increment(ref watchdogHeartbeatsSinceCheck);
+            gameStream.Saw(tcp.PayloadData);
 
             string streamKey = $"Client:{tcp.DestinationPort}";
             long arrivedAt = new DateTimeOffset(raw.Timestamp, TimeSpan.Zero)
@@ -449,7 +449,7 @@ namespace AionDpsMeter.Services.PacketCapture
 
             detectionHits.Clear();
 
-            watchdogHeartbeatsSinceCheck = 0;
+            gameStream.Reset();
             watchdogTimer = new Timer(
                 CheckWatchdog, null,
                 WatchdogTimeoutMs,
@@ -461,12 +461,7 @@ namespace AionDpsMeter.Services.PacketCapture
         {
             if (!isCapturing || !isLocked) return;
 
-            int beats = Interlocked.Exchange(ref watchdogHeartbeatsSinceCheck, 0);
-            if (beats > 0)
-            {
-                logger.LogDebug($"[WATCHDOG] OK — {beats} heartbeat packet(s) in last window.");
-                return;
-            }
+            if (gameStream.AliveSinceLastCheck()) return;
 
             logger.LogWarning(
                 $"[WATCHDOG] No heartbeat for {WatchdogTimeoutMs / 1000}s on " +
@@ -533,7 +528,7 @@ namespace AionDpsMeter.Services.PacketCapture
             }
 
             appDroppedPackets = 0;
-            watchdogHeartbeatsSinceCheck = 0;
+            gameStream.Reset();
         }
 
 
