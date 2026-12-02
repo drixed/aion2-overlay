@@ -41,7 +41,7 @@ public sealed class ConcurrentReadTests
         var mob = entities.CreateOrUpdateTargetEntity(Boss, 2600089, 1_000_000_000);
         mob.HpCurrent = 1_000_000_000;
         var sessions = new CombatSessionManager(entities, NullLoggerFactory.Instance, TestAppSettingsService.Create(),
-            Nothing<ICombatHistoryStore>(), Nothing<ITimedEventTracker>(), Nothing<ITimedEventTracker>());
+            Nothing<ICombatHistoryStore>(), Nothing<IPlayerBuffStackTracker>(), Nothing<ITimedEventTracker>(), Nothing<ITimedEventTracker>());
 
         void Write(int i)
         {
