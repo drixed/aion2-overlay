@@ -1,10 +1,8 @@
-using AionDpsMeter.Core.Data;
 using AionDpsMeter.Core.GameData.Services;
 using AionDpsMeter.Core.Models;
 using AionDpsMeter.Services.Models;
 using AionDpsMeter.Services.PacketProcessing.Routing;
 using AionDpsMeter.Services.PacketProcessing.Shared;
-using AionDpsMeter.Services.PacketProcessing.Shared.Exceptions;
 using AionDpsMeter.Services.Services.Entity;
 using AionDpsMeter.Services.Services.Session;
 using Microsoft.Extensions.Logging;
@@ -28,7 +26,7 @@ namespace AionDpsMeter.Services.PacketProcessing.Processors
             this.sessionManager = sessionManager;
         }
 
-      
+
         public void Process(Packet packet)
         {
             var parsed = Parse(packet.Data);
@@ -104,26 +102,32 @@ namespace AionDpsMeter.Services.PacketProcessing.Processors
             reader.ReadU16();    //opcode
 
             var targetId = reader.ReadVarInt();
-            var mask =reader.ReadVarInt();
-            var switchValue = ProcessSwitchValue((int)mask);
-            if (switchValue < 0) return Fail(PacketProcessResult.SWITH_VALUE_ERROR);
-            reader.ReadVarInt(); // unkown flag
+            var mask = reader.ReadU16();
+            if ((mask & 0x04) == 0) return Fail(PacketProcessResult.SWITH_VALUE_ERROR);
             var actorId = reader.ReadVarInt();
-
             var self = actorId == targetId; // aion2-overlay fork: a self-heal is read on to its amount (upstream dropped it)
 
             var skillCode = reader.ReadU32();
             if (self && !gameData.IsHealingSkill((int)skillCode)) return Fail(PacketProcessResult.ACTORID_EQUALS_TARGETID);
             // aion2-overlay fork: a monster's skill (1 000 000–9 999 999) is still read to its damage for the death recap
-            var monsterSkill = skillCode is >= 1_000_000 and <= 9_999_999;
+            // — but a godstone's proc (3 000 000–3 099 999) is the player's damage: counted as a monster's, it was lost (upstream's dump test, 12.2026)
+            var monsterSkill = skillCode is >= 1_000_000 and <= 9_999_999 && !gameData.IsTheostone((int)skillCode);
             if (!monsterSkill && !DataValidationHelper.IsReasonableSkillCode((int)skillCode)) return Fail(PacketProcessResult.SKILLCODE_ERROR);
-            reader.ReadU8(); // unknown
-            var damageType = reader.ReadVarInt();
+            reader.ReadU8(); // SkillActionUid
+            if ((mask & 0x01) != 0)
+            {
+                reader.ReadU32();
+            }
+            var damageType = reader.ReadU8();
             SpecialFlags specialFlags;
-            try { specialFlags = ReadSpecialBytesBlock(reader, switchValue); }
-            catch (PacketProcessException) when (monsterSkill) { return Fail(PacketProcessResult.SKILLCODE_ERROR); } // aion2-overlay fork: not worth an error log
-            var unknownVarInt = reader.ReadVarInt(); // unknown
-            var damage = reader.ReadVarInt();
+            try { specialFlags = ReadSpecialBytesBlock(reader, mask); }
+            catch (Exception ex) when (monsterSkill && ex is Shared.Exceptions.PacketParseException or Shared.Exceptions.PacketProcessException)
+            {
+                return Fail(PacketProcessResult.SKILLCODE_ERROR); // aion2-overlay fork: not worth an error log
+            }
+            var unknownVarInt = reader.ReadVarInt();
+
+            uint damage = reader.ReadVarInt(); // mask & 0x04, checked above
             // aion2-overlay fork: the healing check's log, and a self-heal counted as one
             if (!monsterSkill) Fork.HealProbe.Record("hit", (int)actorId, (int)targetId, (int)skillCode, damageType, damage, entityTracker.GetPlayerEntity((int)targetId) is not null);
             if (self)
@@ -144,14 +148,15 @@ namespace AionDpsMeter.Services.PacketProcessing.Processors
             // dropping the whole hit.
             try
             {
-                if ((mask & 0x0F) == 4) reader.ReadVarInt();
+                if ((mask & 0x08) != 0) reader.ReadU32();
+                if ((mask & 0x10) != 0) reader.ReadBit();
                 if ((mask & 0x20) != 0)
                 {
-                   extraHitsCount = (int)reader.ReadVarInt();
-                   for (int i = 0; i < extraHitsCount; i++)
-                   {
-                       multihitDamageList.Add((int)reader.ReadVarInt());
-                   }
+                    extraHitsCount = (int)reader.ReadVarInt();
+                    for (int i = 0; i < extraHitsCount; i++)
+                    {
+                        multihitDamageList.Add((int)reader.ReadVarInt());
+                    }
                 }
             }
             catch (Shared.Exceptions.PacketParseException)
@@ -165,7 +170,7 @@ namespace AionDpsMeter.Services.PacketProcessing.Processors
                 TargetId = (int)targetId,
                 ActorId = (int)actorId,
                 SkillCode = (int)skillCode,
-                DamageType = (int)damageType,
+                DamageType = damageType,
                 Damage = damage,
                 IsCritical = damageType == CriticalDamageType,
                 IsBackAttack = specialFlags.IsBackAttack,
@@ -182,43 +187,29 @@ namespace AionDpsMeter.Services.PacketProcessing.Processors
 
         }
 
-        private int ProcessSwitchValue(int switchVar)
+        private SpecialFlags ReadSpecialBytesBlock(PacketReader reader, int mask)
         {
-            if (switchVar > 255) return -1;
-            int switchVal = switchVar & 0x0F;
-            if (switchVal == 0 || (uint)(switchVal - 4) > 3) return -1;
-            return switchVal;
-        }
-
-        private SpecialFlags ReadSpecialBytesBlock(PacketReader reader, int switchValue)
-        {
-            SpecialFlags flags = default;
-            byte attackDirectionType = 0;
-            byte damageFlagByte = 0;
-            if (switchValue == 4)
+            SpecialFlags flags = new SpecialFlags();
+            if ((mask & 0x02) != 0)
             {
-                if (reader.Remaining < 8) throw new PacketProcessException("Not enough bytes remaining for special flags");
+                flags.IsParry = reader.ReadBit();
+                flags.IsParry = reader.ReadBit();
+                flags.IsPerfect = reader.ReadBit();
+                flags.IsDoubleDamage = reader.ReadBit();
+                reader.ReadBit();
+                reader.ReadBit(); //isRestoration
+                reader.ReadVarInt(); // RestorationHp
+                reader.ReadBit();
+                var attackAngle = reader.ReadU8();
+                flags.IsBackAttack = (attackAngle & 0x01) != 0;
+                flags.IsFrontAttack = (attackAngle & 0x02) != 0;
             }
-            else
-            {
-                if (reader.Remaining < 12) throw new PacketProcessException("Not enough bytes remaining for special flags");
-                damageFlagByte = reader.ReadU8();
-                reader.ReadU8(); // unknown
-                attackDirectionType = reader.ReadU8();
-            }
-
-            flags = ParseSpecialFlags(damageFlagByte);
-
-            flags.IsBackAttack = (attackDirectionType & 0x01) != 0;
-            flags.IsFrontAttack = (attackDirectionType & 0x02) != 0;
 
             reader.ReadU32(); // unknown
-
-            reader.Skip(4); //unknown tail bytes
-
+            reader.ReadU32(); //unknown tail bytes
             return flags;
-
         }
+
 
         private static ParsedDamagePacket Fail(PacketProcessResult result) => new(null, result);
         private record ParsedDamagePacket(DamagePacketData? Data, PacketProcessResult Result)
@@ -230,38 +221,10 @@ namespace AionDpsMeter.Services.PacketProcessing.Processors
         {
             public bool IsBackAttack { get; set; }
             public bool IsFrontAttack { get; set; }
-            public bool IsParry { get; init; }
-            public bool IsPerfect { get; init; }
-            public bool IsDoubleDamage { get; init; }
+            public bool IsParry { get; set; }
+            public bool IsPerfect { get; set; }
+            public bool IsDoubleDamage { get; set; }
         }
 
-        private static SpecialFlags ParseSpecialFlags(byte flagByte) => new()
-        {
-            IsBackAttack = (flagByte & 0x01) != 0,
-            IsParry = (flagByte & 0x02) != 0,
-            IsPerfect = (flagByte & 0x04) != 0,
-            IsDoubleDamage = (flagByte & 0x08) != 0
-        };
-
-
-        private  class DamagePacketData
-        {
-            public int TargetId { get; init; }
-            public int ActorId { get; init; }
-            public int SkillCode { get; init; }
-            public int DamageType { get; init; }
-            public long Damage { get; init; }
-            public bool IsCritical { get; init; }
-            public bool IsBackAttack { get; init; }
-            public bool IsFrontAttack { get; init; }
-            public bool IsParry { get; init; }
-            public bool IsPerfect { get; init; }
-            public bool IsDoubleDamage { get; init; }
-            public DateTime Timestamp { get; init; } = DateTime.Now;
-            public int UnknownVarInt { get; init; }
-
-            public int MultihitCount { get; init; }
-            public int[] MultihitDamageArray { get; init; } = Array.Empty<int>();
-        }
     }
 }
