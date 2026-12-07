@@ -40,15 +40,24 @@ namespace AionDpsMeter.UI.Services.TimerWindow
         public static bool IsDisposedWebView(Exception? ex)
         {
             for (; ex is not null; ex = ex.InnerException)
-            {
-                if (ex is InvalidOperationException && ex.Message.Contains("WebView2", StringComparison.Ordinal)
-                    && ex.Message.Contains("disposed", StringComparison.OrdinalIgnoreCase))
-                    return true;
-                if (ex is ObjectDisposedException && ex.Message.Contains("WebView2", StringComparison.Ordinal))
-                    return true;
-                if (ex is COMException { HResult: unchecked((int)0x8007139F) } && ex.StackTrace?.Contains("CoreWebView2", StringComparison.Ordinal) == true)
-                    return true;
-            }
+                if (IsDisposedWebViewError(ex.GetType(), ex.Message, ex.HResult, ex.StackTrace)) return true;
+            return false;
+        }
+
+        /// <summary>One exception of the chain, by its type, message, HRESULT and stack.</summary>
+        public static bool IsDisposedWebViewError(Type type, string message, int hresult, string? stack)
+        {
+            if (type == typeof(InvalidOperationException) && message.Contains("WebView2", StringComparison.Ordinal)
+                && message.Contains("disposed", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (type == typeof(ObjectDisposedException) && message.Contains("WebView2", StringComparison.Ordinal))
+                return true;
+            // aion2-overlay fork: since a closed window disposes its page (v217) a late message hits the page's manager instead,
+            // with no "WebView2" in the message (07.12: the meter closed) — known by where it was thrown
+            if (type == typeof(ObjectDisposedException) && stack?.TrimStart().StartsWith("at Microsoft.AspNetCore.Components.WebView.", StringComparison.Ordinal) == true)
+                return true;
+            if (typeof(COMException).IsAssignableFrom(type) && hresult == unchecked((int)0x8007139F) && stack?.Contains("CoreWebView2", StringComparison.Ordinal) == true)
+                return true;
             return false;
         }
     }
