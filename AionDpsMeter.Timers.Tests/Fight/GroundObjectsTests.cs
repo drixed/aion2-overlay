@@ -5,7 +5,7 @@ namespace AionDpsMeter.Timers.Tests.Fight;
 public class GroundObjectsTests
 {
     private static readonly DateTime T0 = new(2026, 11, 29, 22, 19, 30);
-    private const int ChillingWind = 15280242, FireWall = 15390032, HolyAura = 17150342, Fireball = 15010000;
+    private const int ChillingWind = 15280242, FireWall = 15390032, HolyAura = 17150342, Fireball = 15010000, Blizzard = 15200140;
     private const long Boss = 20332;
 
     private static GroundObjects.Who Object(long id) => new(id, Named: false, IsUser: false, InParty: false, ClassId: 15);
@@ -18,7 +18,7 @@ public class GroundObjectsTests
         // "Player_25396" (Holy Aura) were objects of the party's Sorcerer and Cleric, each its own row for two seconds;
         // away from the fight the game sends no summon frame (41 36) for them
         var owners = new GroundObjects();
-        GroundObjects.Who[] party = [Party(1, 15), Party(2, 17), Party(3, 18)];
+        GroundObjects.Who[] party = [Party(1, 15), Party(2, 17), Party(3, 18), Party(4, 14, user: true)]; // I was in the party, running by
         Assert.Equal(1, owners.OwnerOf(Object(33619), ChillingWind, Boss, party, T0));
         Assert.Equal(1, owners.OwnerOf(Object(21742), FireWall, Boss, party, T0));
         Assert.Equal(2, owners.OwnerOf(Object(25396) with { ClassId = 17 }, HolyAura, Boss, party, T0));
@@ -45,6 +45,26 @@ public class GroundObjectsTests
         Assert.Null(owners.OwnerOf(Object(33619), Fireball, Boss, [Party(1, 15)], T0));                 // a player's own skill
         Assert.Null(owners.OwnerOf(Object(33619) with { Named = true }, ChillingWind, Boss, [Party(1, 15)], T0)); // a named player
         Assert.Null(owners.OwnerOf(Object(33619) with { InParty = true }, ChillingWind, Boss, [Party(1, 15)], T0)); // a party member
+    }
+
+    [Fact]
+    public void While_the_meter_does_not_know_who_I_am_nobody_is_taken_for_an_object()
+    {
+        // 09.12, Isolation Specialist Rahu: the meter restarted in the dungeon, I was unnamed ("Player_8523") and cast Blizzard;
+        // taken for an object of the force's Sorcerer, my 723 hits and all after went to "Sassy" (summon 8523 → owner 9232)
+        var owners = new GroundObjects();
+        GroundObjects.Who[] force = [Party(9232, 15), Party(2, 17)];                 // nobody is me yet
+        Assert.Null(owners.OwnerOf(Object(8523), Blizzard, Boss, force, T0));
+        Assert.Equal(9232, owners.OwnerOf(Object(8523), Blizzard, Boss, [.. force, Party(1, 11, user: true)], T0));
+    }
+
+    [Fact]
+    public void A_hitter_that_used_its_own_skills_is_a_player_not_an_object()
+    {
+        var owners = new GroundObjects();
+        GroundObjects.Who[] party = [Party(1, 15), Party(9, 11, user: true)];
+        owners.UsedOwnSkill(8523);                                                       // a Fireball from that id before
+        Assert.Null(owners.OwnerOf(Object(8523), Blizzard, Boss, party, T0));
     }
 
     [Fact]

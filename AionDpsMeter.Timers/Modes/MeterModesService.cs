@@ -167,7 +167,12 @@ public sealed class MeterModesService : IDisposable
             groundObjects.Hit(actor.Id, target.Id, d.DateTime);
             return;
         }
-        if (entities.IsSummon(actor.Id) || !AionDpsMeter.Timers.Fight.GroundObjects.IsObjectSkill(skill.Id)) return;
+        if (entities.IsSummon(actor.Id)) return;
+        if (!AionDpsMeter.Timers.Fight.GroundObjects.IsObjectSkill(skill.Id))
+        {
+            groundObjects.UsedOwnSkill(actor.Id); // a player's own skill: this id is a player, never an object
+            return;
+        }
         if (groundObjects.OwnerOf(WhoIs(actor), skill.Id, target.Id, entities.PlayerEntities.Select(WhoIs), d.DateTime) is { } owner)
             entities.RegisterSummon(actor.Id, (int)owner);
     }

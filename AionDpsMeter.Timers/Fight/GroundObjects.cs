@@ -21,6 +21,15 @@ public sealed class GroundObjects
 
     public static bool IsObjectSkill(int skillCode) => Skills.Contains(skillCode / 10_000);
 
+    private readonly HashSet<long> realPlayers = [];
+
+    /// <summary>An unnamed hitter used a skill of its own (not a ground object's): it is a player — after a restart in a
+    /// dungeon the user is one until the next map entry — and never an object.</summary>
+    public void UsedOwnSkill(long actor)
+    {
+        lock (gate) realPlayers.Add(actor);
+    }
+
     /// <summary>A player's hit: who was hitting what, to tell two casters of one class apart.</summary>
     public void Hit(long attacker, long target, DateTime at)
     {
@@ -31,8 +40,12 @@ public sealed class GroundObjects
     public long? OwnerOf(Who actor, int skillCode, long target, IEnumerable<Who> players, DateTime at)
     {
         if (!IsObjectSkill(skillCode) || actor.Named || actor.IsUser || actor.InParty) return null;
+        lock (gate) if (realPlayers.Contains(actor.Id)) return null;
+        // 09.12: while the meter does not know who I am (a restart in a dungeon), the unnamed Sorcerer casting Blizzard is me
+        var all = players as IReadOnlyCollection<Who> ?? players.ToList();
+        if (!all.Any(p => p.IsUser)) return null;
         var classId = skillCode / 1_000_000;
-        var casters = players.Where(p => p.Id != actor.Id && (p.InParty || p.IsUser) && p.ClassId == classId).ToList();
+        var casters = all.Where(p => p.Id != actor.Id && (p.InParty || p.IsUser) && p.ClassId == classId).ToList();
         if (casters.Count == 1) return casters[0].Id;
         if (casters.Count == 0) return null;
         List<Who> onIt;
