@@ -5,7 +5,8 @@ using AionDpsMeter.Services.Services.Entity;
 namespace AionDpsMeter.Services.PacketProcessing.Processors
 {
     [PacketOpcode(PacketOpcodes.MobSummon)]
-    internal sealed class MobPacketProcessor(EntityTracker entityTracker) : IOpcodeProcessor
+    // aion2-overlay fork: public for MobPacketProcessorTests
+    public sealed class MobPacketProcessor(EntityTracker entityTracker) : IOpcodeProcessor
     {
 
         public void Process(Packet packet)
@@ -49,9 +50,10 @@ namespace AionDpsMeter.Services.PacketProcessing.Processors
 
         private void ReadMobGeneralInfo(PacketReader r, out uint mobCode)
         {
+            // aion2-overlay fork: the 2 bytes added by the update of 16.12 come before the mask, so before the owner name too
+            r.Skip(2);
             var idMask = r.ReadU8();
             if ((idMask & 0x01) != 0) r.ReadLengthPrefixedString(); //owner name (only for player summoned entities)
-            r.Skip(2);
             mobCode = r.ReadU32();
 
             if ((idMask & 0x02) != 0) r.ReadU8();
