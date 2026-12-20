@@ -96,7 +96,8 @@ namespace AionDpsMeter.Core.GameData.Repositories
             var ids = JsonSerializer.Deserialize<int[]>(json, options) ?? throw new InvalidDataException("Failed to deserialize dot_skill_ids.json");
             // aion2-overlay fork: the Cleric's Light of Regeneration (HoT) and Benevolence (group heal) heal too; Logs/heal-probe.txt
             // of a Ludra run showed them ticking millions of healing that the list missed (see FORK_CHANGES.md).
-            ids = [.. ids, 17090000, 17160000];
+            // And Absolution: it heals the whole party, and counted as damage it was a "PvP" of the cleric with their own party.
+            ids = [.. ids, 17090000, 17160000, 17290000];
             
             foreach (var id in ids)
             {

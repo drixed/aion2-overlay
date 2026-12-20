@@ -36,7 +36,7 @@ public sealed class SkillNamesRuTests : IDisposable
     {
         // Logs/heal-probe.txt from a real Ludra run (Nov 2026): these two ticked millions of healing that was never shown.
         Directory.CreateDirectory(dir);
-        File.WriteAllText(Path.Combine(dir, "skills.json"), """{ "17090000": "Light of Regeneration", "17160000": "Benevolence", "18120000": "Recuperation", "17010000": "Smite" }""");
+        File.WriteAllText(Path.Combine(dir, "skills.json"), """{ "17090000": "Light of Regeneration", "17160000": "Benevolence", "17290000": "Absolution", "18120000": "Recuperation", "17010000": "Smite" }""");
         File.WriteAllText(Path.Combine(dir, "heal.json"), "[ 18120000 ]");
         var repo = new SkillRepository();
         repo.Load(Path.Combine(dir, "skills.json"));
@@ -45,6 +45,7 @@ public sealed class SkillNamesRuTests : IDisposable
         Assert.True(repo.IsHealingSkill(18120000));
         Assert.True(repo.IsHealingSkill(17090000));
         Assert.True(repo.IsHealingSkill(17160000));
+        Assert.True(repo.IsHealingSkill(17290040)); // 20.12: on the party every minute, shown as PvP with the cleric
         Assert.False(repo.IsHealingSkill(17010000));
     }
 

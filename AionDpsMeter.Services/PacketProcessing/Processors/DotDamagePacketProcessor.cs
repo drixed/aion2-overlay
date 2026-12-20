@@ -48,6 +48,9 @@ namespace AionDpsMeter.Services.PacketProcessing.Processors
             if (!DataValidationHelper.IsReasonableSkillCode(skillCode)) return;
 
             var damage = reader.ReadVarInt();
+            // aion2-overlay fork: with the flag 0x01 that was what is left in the whole effect, the tick itself comes after it
+            // (a heal over time was counted up to 8 times too big)
+            if ((effectType & 0x01) != 0) damage = reader.ReadVarInt();
             // aion2-overlay fork: a heal over time is counted (upstream dropped it, also on oneself) and logged for the healing check
             Fork.HealProbe.Record("dot", (int)actorId, (int)targetId, skillCode, effectType, damage, entityTracker.GetPlayerEntity((int)targetId) is not null);
             if (gameData.IsHealingSkill(skillCode))
