@@ -142,11 +142,7 @@ namespace AionDpsMeter.UI.ViewModels
                 player.ClassIcon = stat.ClassIcon;
                 player.CriticalRate = stat.CriticalRate;
 
-                string rawName = stat.PlayerName;
-
-                player.PlayerNameDisplay = isNicknameHidden
-                    ? NicknameObfuscator.Mask(rawName)
-                    : rawName;
+                player.PlayerNameDisplay = isNicknameHidden ? stat.ClassName : stat.PlayerName;
 
                 player.DeathsDisplay = (showPlayerDeaths && stat.PlayerDeaths > 0)
                     ? $"💀 {stat.PlayerDeaths}"

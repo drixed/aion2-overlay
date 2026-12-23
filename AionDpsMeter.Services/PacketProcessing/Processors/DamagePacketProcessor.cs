@@ -80,6 +80,7 @@ namespace AionDpsMeter.Services.PacketProcessing.Processors
                 SourceEntity = entityTracker.GetOrCreateSessionPlayer(data.ActorId, characterClass!),
                 TargetEntity = entityTracker.GetOrCreateTargetEntity(data.TargetId),
                 Skill = gameData.GetSkillOrDefault(data.SkillCode),
+                SkillActionUid = data.SkillActionUid,
                 CharacterClass = characterClass!,
                 Damage = data.Damage,
                 IsCritical = data.IsCritical,
@@ -113,7 +114,7 @@ namespace AionDpsMeter.Services.PacketProcessing.Processors
             // — but a godstone's proc (3 000 000–3 099 999) is the player's damage: counted as a monster's, it was lost (upstream's dump test, 12.2026)
             var monsterSkill = skillCode is >= 1_000_000 and <= 9_999_999 && !gameData.IsTheostone((int)skillCode);
             if (!monsterSkill && !DataValidationHelper.IsReasonableSkillCode((int)skillCode)) return Fail(PacketProcessResult.SKILLCODE_ERROR);
-            reader.ReadU8(); // SkillActionUid
+            var skillActionUid = reader.ReadU8();
             if ((mask & 0x01) != 0)
             {
                 reader.ReadU32();
@@ -170,6 +171,7 @@ namespace AionDpsMeter.Services.PacketProcessing.Processors
                 TargetId = (int)targetId,
                 ActorId = (int)actorId,
                 SkillCode = (int)skillCode,
+                SkillActionUid = skillActionUid,
                 DamageType = damageType,
                 Damage = damage,
                 IsCritical = damageType == CriticalDamageType,

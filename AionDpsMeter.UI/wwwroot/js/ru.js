@@ -38,7 +38,7 @@
         "Combine Summon Damage": "Объединять урон призывов",
         "Merge all pet and summon damage into the owner's row": "Урон питомцев и призывов добавлять в строку владельца",
         "Hide Player Names": "Скрыть имена игроков",
-        "Replace names with obfuscated names — useful before sharing screenshots": "Заменять имена — удобно перед тем, как делиться скриншотами",
+        "Show class names instead of player names — useful before sharing screenshots": "Показывать класс вместо имени игрока — удобно перед тем, как делиться скриншотами",
         "Show Death Count": "Показывать смерти",
         "Display a skull icon with death count on each row": "Иконка черепа с числом смертей в каждой строке",
         "Relative Damage Bars": "Полосы относительно лидера",
