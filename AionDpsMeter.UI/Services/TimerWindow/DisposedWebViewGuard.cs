@@ -56,6 +56,9 @@ namespace AionDpsMeter.UI.Services.TimerWindow
             // with no "WebView2" in the message (07.12: the meter closed) — known by where it was thrown
             if (type == typeof(ObjectDisposedException) && stack?.TrimStart().StartsWith("at Microsoft.AspNetCore.Components.WebView.", StringComparison.Ordinal) == true)
                 return true;
+            // ...or the WebView control itself (03.12, 19.12, 23.12, 26.12: closing the news while they were loading closed the meter)
+            if (type == typeof(ObjectDisposedException) && stack?.TrimStart().StartsWith("at Microsoft.Web.WebView2.", StringComparison.Ordinal) == true)
+                return true;
             if (typeof(COMException).IsAssignableFrom(type) && hresult == unchecked((int)0x8007139F) && stack?.Contains("CoreWebView2", StringComparison.Ordinal) == true)
                 return true;
             return false;

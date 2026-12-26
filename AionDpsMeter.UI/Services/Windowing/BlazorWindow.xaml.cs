@@ -1,4 +1,5 @@
 using System;
+using System.Windows.Threading;
 using Microsoft.AspNetCore.Components.WebView;
 using Microsoft.AspNetCore.Components.WebView.Wpf;
 
@@ -54,9 +55,38 @@ namespace AionDpsMeter.UI.Services.Windowing
             // history window still copied the fight every second, drew into a dead WebView and kept its memory)
             Closed += async (_, _) =>
             {
-                try { await BlazorWebView.DisposeAsync(); }
-                catch (Exception) { /* the WebView may be gone already */ }
+                closed = true;
+                if (!closing) await DisposePageAsync();
             };
+        }
+
+        // aion2-overlay fork: the page stops first, the WebView goes next, the window last (upstream closes its player details
+        // so). The other way round a page still loading something wrote to a WebView that was gone, and that closed the meter.
+        private bool closing, closed, pageGone;
+
+        protected override async void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            base.OnClosing(e);
+            if (pageGone || e.Cancel) return;
+            e.Cancel = true; // ignored when the whole app closes: then Closed comes at once
+            if (closing) return;
+            closing = true;
+            try
+            {
+                await Dispatcher.Yield(DispatcherPriority.Background); // the answer to the click on ✕ still gets out
+                if (BlazorWebView.RootComponents.Count > 0) BlazorWebView.RootComponents.RemoveAt(0);
+                await Dispatcher.Yield(DispatcherPriority.Background);
+            }
+            catch (Exception) { /* closing goes on */ }
+            await DisposePageAsync();
+            pageGone = true;
+            if (!closed) Close();
+        }
+
+        private async Task DisposePageAsync()
+        {
+            try { await BlazorWebView.DisposeAsync(); }
+            catch (Exception) { /* the WebView may be gone already */ }
         }
     }
 }

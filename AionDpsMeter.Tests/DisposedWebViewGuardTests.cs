@@ -17,6 +17,18 @@ public sealed class DisposedWebViewGuardTests
         Assert.True(DisposedWebViewGuard.IsDisposedWebViewError(typeof(ObjectDisposedException), "Cannot access a disposed object.", 0, ClosedPageStack));
     }
 
+    // 03.12, 19.12, 23.12 and 26.12 19:46: a window closed with its own ✕ — the page's answer to that very click found no WebView
+    private const string ClosedControlStack =
+        "   at Microsoft.Web.WebView2.Wpf.WebView2Base.get_CoreWebView2()\n" +
+        "   at Microsoft.AspNetCore.Components.WebView.IpcSender.<>c__DisplayClass13_0.<DispatchMessageWithErrorHandling>b__0()\n" +
+        "   at System.Windows.Threading.DispatcherOperation.InvokeDelegateCore()";
+
+    [Fact]
+    public void A_late_message_to_a_closed_windows_control_is_ignored()
+    {
+        Assert.True(DisposedWebViewGuard.IsDisposedWebViewError(typeof(ObjectDisposedException), "Cannot access a disposed object.", 0, ClosedControlStack));
+    }
+
     [Fact]
     public void The_known_cases_still_count()
     {
