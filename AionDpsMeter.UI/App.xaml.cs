@@ -87,6 +87,20 @@ namespace AionDpsMeter.UI
         // aion2-overlay fork: one meter at a time (two copies read the same traffic and write the same files)
         private static AionDpsMeter.Timers.Runtime.SingleInstance? singleInstance;
 
+        // aion2-overlay fork: a closed meter that is still running 10 s later is saved and ended (it once ran on for two days)
+        private static readonly AionDpsMeter.Timers.Runtime.ExitWatchdog exitWatchdog = new(
+            () =>
+            {
+                Log.Warning("The meter was closed but did not end by itself; ending it");
+                AppHost.Services.GetRequiredService<CombatSessionManager>().CompleteAndPersistActiveSessions();
+                AppHost.Services.GetRequiredService<ICombatHistoryStore>().FlushPendingSaves();
+                AppHost.StopAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult();
+                Log.CloseAndFlush();
+            },
+            () => System.Diagnostics.Process.GetCurrentProcess().Kill());
+
+        public static void ExitSoon() => exitWatchdog.Arm(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(6));
+
         protected override async void OnStartup(StartupEventArgs e)
         {
             // a second copy: the running one comes to the front, this one quits (it waits a little when the old one is closing after an update)
@@ -117,6 +131,7 @@ namespace AionDpsMeter.UI
                 base.OnExit(e);
                 return;
             }
+            ExitSoon(); // aion2-overlay fork
             try
             {
                 var sessionManager = AppHost.Services.GetRequiredService<CombatSessionManager>();

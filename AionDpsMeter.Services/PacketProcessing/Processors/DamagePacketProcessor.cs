@@ -83,6 +83,7 @@ namespace AionDpsMeter.Services.PacketProcessing.Processors
                 SkillActionUid = data.SkillActionUid,
                 CharacterClass = characterClass!,
                 Damage = data.Damage,
+                AttackSpeed = Math.Max(0, (data.AttackSpeed - 10_000d) / 1_00d),
                 IsCritical = data.IsCritical,
                 IsBackAttack = data.IsBackAttack,
                 IsPerfect = data.IsPerfect,
@@ -126,7 +127,7 @@ namespace AionDpsMeter.Services.PacketProcessing.Processors
             {
                 return Fail(PacketProcessResult.SKILLCODE_ERROR); // aion2-overlay fork: not worth an error log
             }
-            var unknownVarInt = reader.ReadVarInt();
+            var rawAttackSpeed = reader.ReadVarInt();
 
             uint damage = reader.ReadVarInt(); // mask & 0x04, checked above
             // aion2-overlay fork: the healing check's log, and a self-heal counted as one
@@ -180,7 +181,7 @@ namespace AionDpsMeter.Services.PacketProcessing.Processors
                 IsParry = specialFlags.IsParry,
                 IsPerfect = specialFlags.IsPerfect,
                 IsDoubleDamage = specialFlags.IsDoubleDamage,
-                UnknownVarInt = (int)unknownVarInt,
+                AttackSpeed = (int)rawAttackSpeed,
                 MultihitCount = extraHitsCount,
                 MultihitDamageArray = multihitDamageList.ToArray()
             };
